@@ -69,29 +69,44 @@ export function VillageMapScene() {
         ))}
       </div>
 
-      {/* the doorway onward */}
+      {/* the doorway onward — MASTERY opens the way: once the region's lanterns
+          are all lit (gate met), the finale is always available. Reading the
+          story is an optional side-path, never a blocker. */}
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        {nextStory ? (
-          <button
-            onClick={() => go('chapter', { chapterId: nextStory })}
-            className="font-serif cursor-pointer rounded-3xl border-none bg-berry px-6 py-3 text-lg text-white shadow-[0_4px_0_#8e3d2c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#8e3d2c]"
-          >
-            Continue the story →
-          </button>
-        ) : allReady ? (
+        {/* primary action: read on until ready, then the way onward */}
+        {allReady ? (
           <button
             onClick={() => go('chapter', { chapterId: wk.finale })}
             className="font-serif cursor-pointer rounded-3xl border-none bg-good px-6 py-3 text-lg text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
           >
-            The region is ready — see what happens →
+            ✨ {wk.title} is ready — see what happens →
+          </button>
+        ) : nextStory ? (
+          <button
+            onClick={() => go('chapter', { chapterId: nextStory })}
+            className="font-serif cursor-pointer rounded-3xl border-none bg-berry px-6 py-3 text-lg text-white shadow-[0_4px_0_#8e3d2c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#8e3d2c]"
+          >
+            📖 Continue the story →
           </button>
         ) : (
-          <span className="font-serif text-inksoft">Tend a few more chores to ready {wk.title}.</span>
+          <span className="font-serif text-inksoft">
+            Tend the chores until all the lanterns glow — then the way onward opens.
+          </span>
+        )}
+
+        {/* optional "read on" when the region is already ready but there's more story */}
+        {allReady && nextStory && (
+          <button
+            onClick={() => go('chapter', { chapterId: nextStory })}
+            className="font-serif cursor-pointer rounded-3xl border-2 border-kraftd/60 bg-paper2 px-5 py-3 text-ink shadow-[0_4px_0_#cdb98c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#cdb98c]"
+          >
+            📖 Read on
+          </button>
         )}
 
         <button
           onClick={() => go('decorate')}
-          className="font-serif cursor-pointer rounded-3xl border-none bg-paper2 px-5 py-3 text-ink shadow-[0_4px_0_#cdb98c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#cdb98c]"
+          className="font-serif cursor-pointer rounded-3xl border-2 border-kraftd/60 bg-paper2 px-5 py-3 text-ink shadow-[0_4px_0_#cdb98c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#cdb98c]"
         >
           🎨 Decorate your hill
         </button>
