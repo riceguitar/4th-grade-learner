@@ -6,7 +6,7 @@ import { RoomView } from '@/decorate/RoomView'
 import { ROOM_STICKERS, STICKER_BY_KIND, WALLPAPERS, FLOORS } from '@/decorate/roomArt'
 import { CATEGORIES, ROOM_PALETTE, type RoomCategory } from '@/decorate/roomKit'
 
-const ROOM_H = 152
+const ROOM_H = 190
 
 function clampPct(v: number): number {
   return Math.max(2, Math.min(98, v))
@@ -173,12 +173,14 @@ export function InteriorScene() {
         ))}
       </div>
 
-      <div className="mt-3 grid gap-5 md:grid-cols-[1.1fr_1fr]">
+      <div className="mt-3 grid gap-6 lg:grid-cols-[3fr_2fr]">
         {/* LEFT — the dollhouse */}
         <div>
-          <div className="mx-auto max-w-[460px] rounded-xl bg-[#cfe0f0] p-2 shadow-[0_12px_30px_rgba(0,0,0,.25)]">
-            {/* roof */}
-            <div className="mx-auto h-0 w-0" style={{ borderLeft: '230px solid transparent', borderRight: '230px solid transparent', borderBottom: '40px solid #e8806b' }} />
+          <div className="mx-auto w-full max-w-[760px] rounded-xl bg-[#cfe0f0] p-2 shadow-[0_12px_30px_rgba(0,0,0,.25)]">
+            {/* roof — SVG so it scales to the dollhouse width */}
+            <svg viewBox="0 0 100 13" preserveAspectRatio="none" className="block w-full" style={{ height: 48 }} aria-hidden>
+              <polygon points="1,13 50,1 99,13" fill="#e8806b" />
+            </svg>
             <div className="overflow-hidden rounded-md border-[5px] border-[#c98a5e]">
               {rooms.map((r) => (
                 <RoomView
@@ -229,22 +231,22 @@ export function InteriorScene() {
                 ))}
               </div>
               {/* the sticker grid */}
-              <div className="grid max-h-[260px] grid-cols-4 gap-2 overflow-y-auto rounded-xl border-2 border-kraftd/40 bg-paper2/40 p-2">
+              <div className="grid max-h-[560px] grid-cols-4 gap-2 overflow-y-auto rounded-xl border-2 border-kraftd/40 bg-paper2/40 p-2 sm:grid-cols-5 xl:grid-cols-6">
                 {trayItems.map((def) => {
-                  const previewH = Math.round(40 * (def.h / def.w))
+                  const previewH = Math.round(46 * (def.h / def.w))
                   return (
                     <button
                       key={def.kind}
                       onClick={() => addSticker(def.kind)}
                       title={def.label}
-                      className="flex h-[60px] flex-col items-center justify-end rounded-lg border-2 border-kraftd/40 bg-white p-1 transition hover:border-berry hover:bg-glow/20"
+                      className="flex h-[74px] flex-col items-center justify-end rounded-lg border-2 border-kraftd/40 bg-white p-1 transition hover:border-berry hover:bg-glow/20"
                     >
-                      {def.render({ color: def.defaultColor, w: 40, h: previewH })}
+                      {def.render({ color: def.defaultColor, w: 46, h: previewH })}
                     </button>
                   )
                 })}
                 {trayItems.length === 0 && (
-                  <p className="col-span-4 py-4 text-center text-sm italic text-inksoft">Loading the art…</p>
+                  <p className="col-span-full py-4 text-center text-sm italic text-inksoft">Loading the art…</p>
                 )}
               </div>
             </>

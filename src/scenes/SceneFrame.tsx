@@ -1,6 +1,11 @@
 import React, { useMemo } from 'react'
 import { Wisp } from '@/companion/Wisp'
 import { NavBar } from '@/scenes/NavBar'
+import { useScene } from '@/state/sceneStore'
+
+// Spatial / creative scenes get a wide stage that uses the whole screen; reading
+// and math scenes stay a comfortable readable width.
+const WIDE_SCENES = new Set(['interior', 'decorate', 'map'])
 
 /**
  * SceneFrame — the persistent shell every scene lives inside.
@@ -15,6 +20,7 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
   // A fixed, deterministic scatter of stars so the sky doesn't twinkle-jump on
   // every re-render (it would feel jittery, not cozy).
   const stars = useMemo(() => makeStars(46), [])
+  const wide = WIDE_SCENES.has(useScene((s) => s.name))
 
   return (
     <div
@@ -43,8 +49,8 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
         ))}
       </div>
 
-      {/* the centered paper stage */}
-      <div className="relative z-10 w-full max-w-[920px] animate-fade">
+      {/* the centered paper stage — wide for spatial scenes, readable otherwise */}
+      <div className={`relative z-10 w-full animate-fade ${wide ? 'max-w-[min(96vw,1600px)]' : 'max-w-[920px]'}`}>
         <div className="paper-texture glued-lg relative rounded-2xl border border-[#e7d8b6] px-8 pb-8 pt-5 min-h-[600px]">
           <NavBar />
           {children}
