@@ -2,20 +2,19 @@
  * BaseTenBundles — Stocking the Pantry: standard-algorithm +/− with regrouping
  * (CONTRACTS.md §"Manipulatives", spec §7.4/§4.5).
  *
- * Uses spec.a / spec.b / spec.op. Three things side-by-side, concrete → abstract:
- *   - base-ten craft pieces for each operand (flats = hundreds, rods = tens,
- *     units = ones) so the regrouping is *visible*,
- *   - the standard column algorithm she works ONE PLACE AT A TIME, right to left,
- *   - a cozy "stock bar" that fills as the pantry comes in (rep-as-work, never x/y).
+ * The whole point is to give Alana the *paper* — a place to slash, borrow, and
+ * carry — not to make her hold regrouping in her head. So the column algorithm is
+ * a real workspace:
  *
- * Entry model (this is the important part): the answer is a row of fixed
- * place-columns, NOT a running calculator number. The active column starts at the
- * ONES (right-most) and is clearly highlighted; tapping a digit drops it into THAT
- * column and steps left to the next place — exactly like working it on paper. She
- * can also tap any column to go back and fix it. Digits never "shove" sideways.
+ *   SUBTRACTION — tap a top digit to BORROW: its left neighbor is crossed out and
+ *     its new (−1) value written above (chaining over zeros, which become 9s), and
+ *     this column gets a little "1" so 2 reads as 12. Exactly the pencil move.
+ *   ADDITION — tap above a column to write a little CARRY (1, then 2, then clear).
  *
- * submit → onAttempt (every time); value === a±b → onComplete + warm glow;
- * otherwise a warm, in-fiction recount (never a red-X).
+ * Entry stays per-column (right-to-left, active column highlighted) — never a
+ * calculator. Base-ten craft pieces sit alongside as the concrete aid. The marks
+ * are scratch only; the answer is still validated against a±b. Wrong → warm,
+ * in-fiction recount (never a red-X).
  */
 
 import { useMemo, useState } from 'react'
@@ -36,13 +35,12 @@ function blankLeadingZeros(highToLow: number[]): (number | '')[] {
   })
 }
 
-/** Break a number into base-ten piece counts {hundreds, tens, ones} (≤ 4 digits). */
+/** Base-ten piece counts {hundreds, tens, ones} for the concrete aid (≤ 4 digits). */
 function pieces(n: number): { hundreds: number; tens: number; ones: number } {
   const v = Math.abs(Math.floor(n))
   return { hundreds: Math.floor(v / 100), tens: Math.floor((v % 100) / 10), ones: v % 10 }
 }
 
-/** A small row of base-ten craft pieces for one operand. */
 function PieceRow({ n }: { n: number }) {
   const p = pieces(n)
   return (
@@ -61,6 +59,34 @@ function PieceRow({ n }: { n: number }) {
   )
 }
 
+export interface SubMark {
+  /** New value written above this digit after it was crossed out (borrowed from). */
+  slashedTo: number | null
+  /** This column received a borrowed ten (the little "1", so 2 reads as 12). */
+  plusTen: boolean
+}
+
+/**
+ * Pure borrow: column `i` (display order high→low) receives a ten; take 1 from the
+ * left, chaining across zeros (each crossed-out 0 becomes a 9). Returns new marks.
+ */
+export function applyBorrow(prev: SubMark[], aDigits: number[], i: number): SubMark[] {
+  if (i <= 0 || prev[i].plusTen) return prev
+  const w = prev.map((m) => ({ ...m }))
+  w[i].plusTen = true
+  let j = i - 1
+  while (j >= 0) {
+    const cur = w[j].slashedTo ?? aDigits[j]
+    if (cur > 0) {
+      w[j].slashedTo = cur - 1
+      break
+    }
+    w[j].slashedTo = 9
+    j -= 1
+  }
+  return w
+}
+
 export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
   const a = spec.a ?? 0
   const b = spec.b ?? 0
@@ -68,19 +94,24 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
   const target = Number(spec.target)
   const sign = op === '+' ? '+' : '−'
 
-  // Column count, high → low, aligned across both operands and the answer.
   const maxLen = useMemo(
     () => Math.max(String(Math.abs(a)).length, String(Math.abs(b)).length, String(Math.abs(target)).length),
     [a, b, target],
   )
-  // Little-endian → reverse for left-to-right (high → low) display.
-  const aCols = blankLeadingZeros(numberToDigits(a, maxLen).reverse())
-  const bCols = blankLeadingZeros(numberToDigits(b, maxLen).reverse())
+  // Numeric top-operand digits (high → low) for the borrow math; b for display only.
+  const aDigits = useMemo(() => numberToDigits(a, maxLen).reverse(), [a, maxLen])
+  const bDisp = useMemo(() => blankLeadingZeros(numberToDigits(b, maxLen).reverse()), [b, maxLen])
 
-  // The answer as fixed place-columns (display order = high → low). null = empty.
+  // Answer columns (display order high → low). null = empty. Active = the place
+  // she's filling, starts at the ones (right-most).
   const [cols, setCols] = useState<(number | null)[]>(() => Array(maxLen).fill(null))
-  // Active column starts at the ONES (right-most) — work right to left.
   const [activeIndex, setActiveIndex] = useState(maxLen - 1)
+  // Regrouping scratch.
+  const [subMarks, setSubMarks] = useState<SubMark[]>(() =>
+    Array.from({ length: maxLen }, () => ({ slashedTo: null, plusTen: false })),
+  )
+  const [carries, setCarries] = useState<number[]>(() => Array(maxLen).fill(0))
+
   const [solved, setSolved] = useState(false)
   const [attemptNo, setAttemptNo] = useState(0)
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
@@ -92,6 +123,7 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
   const ledgerValue = solved ? target : (entered ?? a)
   const activePlace = PLACE_SHORT[maxLen - 1 - activeIndex] ?? 'place'
 
+  // --- answer entry (per place column) ---
   function tapDigit(d: number) {
     if (solved) return
     setCols((prev) => {
@@ -99,14 +131,11 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
       next[activeIndex] = d
       return next
     })
-    setActiveIndex((i) => (i > 0 ? i - 1 : 0)) // step left to the next place
+    setActiveIndex((i) => (i > 0 ? i - 1 : 0))
     setFeedback(null)
   }
-
   function backspace() {
     if (solved) return
-    // If the active column is already empty (we just stepped left after filling),
-    // step back toward the ones and clear that one — i.e. undo the last entry.
     let idx = activeIndex
     if (cols[idx] === null && idx < maxLen - 1) idx += 1
     setCols((prev) => {
@@ -118,13 +147,30 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
     setFeedback(null)
   }
 
+  // --- regrouping scratch ---
+  function borrowInto(i: number) {
+    if (solved || op !== '-' || i <= 0) return
+    setSubMarks((prev) => applyBorrow(prev, aDigits, i))
+  }
+  function cycleCarry(i: number) {
+    if (solved || op !== '+') return
+    setCarries((prev) => {
+      const c = [...prev]
+      c[i] = (c[i] + 1) % 3
+      return c
+    })
+  }
+  function clearMarks() {
+    setSubMarks(Array.from({ length: maxLen }, () => ({ slashedTo: null, plusTen: false })))
+    setCarries(Array(maxLen).fill(0))
+  }
+
   function submit() {
     if (entered === null) return
     const value = entered
     const correct = value === target
     setAttemptNo((no) => no + 1)
     onAttempt({ correct, response: String(value), usedManip: true })
-
     if (correct) {
       setSolved(true)
       setFeedback({
@@ -142,6 +188,7 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
   }
 
   const stockPct = solved ? 100 : Math.min(90, attemptNo * 25 + cols.filter((c) => c !== null).length * 8)
+  const anyMarks = subMarks.some((m) => m.plusTen || m.slashedTo !== null) || carries.some((c) => c > 0)
 
   return (
     <div className="animate-fade">
@@ -150,11 +197,10 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
       </div>
 
       <div className="grid items-start gap-6 md:grid-cols-2">
-        {/* LEFT — base-ten pieces + the column algorithm. */}
         <div>
           <div className="mb-1 text-center font-hand text-sm uppercase tracking-wide text-inksoft">Stock the pantry</div>
 
-          {/* Base-ten craft pieces for each operand. */}
+          {/* Base-ten craft pieces (the concrete aid). */}
           <div className="mb-4 space-y-2 rounded-xl border-2 border-kraftd/40 bg-paper px-3 py-2">
             <div className="flex items-center gap-3">
               <span className="w-12 text-right font-hand text-lg text-ink">{commas(a)}</span>
@@ -166,20 +212,63 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
             </div>
           </div>
 
-          {/* The standard column algorithm — answer is per-column, right to left. */}
-          <div className="mx-auto w-fit rounded-xl border-2 border-kraftd/40 bg-paper px-5 py-3 font-hand text-3xl text-ink">
-            <div className="flex justify-end gap-2">
-              {aCols.map((d, i) => (
-                <span key={`ac${i}`} className="w-8 text-center">{d}</span>
-              ))}
+          {/* The standard column algorithm — a real scratch workspace. */}
+          <div className="mx-auto w-fit rounded-xl border-2 border-kraftd/40 bg-paper px-5 pb-3 pt-2 font-hand text-3xl text-ink">
+            {/* regroup row: carry boxes (add) or crossed-out new values (sub) */}
+            <div className="flex h-6 items-end justify-end gap-2 leading-none">
+              {Array.from({ length: maxLen }).map((_, i) =>
+                op === '+' ? (
+                  <button
+                    key={`mk${i}`}
+                    type="button"
+                    onClick={() => cycleCarry(i)}
+                    disabled={solved}
+                    aria-label={`carry into the ${PLACE_SHORT[maxLen - 1 - i]} place`}
+                    className="w-8 rounded text-center text-lg text-berry transition hover:bg-glow/20 disabled:cursor-default"
+                  >
+                    {carries[i] > 0 ? carries[i] : <span className="text-base text-kraftd/40">·</span>}
+                  </button>
+                ) : (
+                  <span key={`mk${i}`} className="w-8 text-center text-lg text-berry">
+                    {subMarks[i].slashedTo != null ? subMarks[i].slashedTo : ''}
+                  </span>
+                ),
+              )}
             </div>
+
+            {/* top operand — tappable to borrow (subtraction) */}
+            <div className="flex justify-end gap-2">
+              {aDigits.map((d, i) => {
+                const m = subMarks[i]
+                const inner = (
+                  <span className="relative inline-flex w-8 items-end justify-center">
+                    {op === '-' && m.plusTen && (
+                      <span className="absolute -left-1 top-0 text-base leading-none text-berry">1</span>
+                    )}
+                    <span className={op === '-' && m.slashedTo != null ? 'text-inksoft line-through decoration-berry/80 decoration-[3px]' : ''}>
+                      {d}
+                    </span>
+                  </span>
+                )
+                return op === '-' && i > 0 && !solved ? (
+                  <button key={`ac${i}`} type="button" onClick={() => borrowInto(i)} className="w-8 rounded transition hover:bg-glow/20" aria-label={`borrow into the ${PLACE_SHORT[maxLen - 1 - i]} place`}>
+                    {inner}
+                  </button>
+                ) : (
+                  <span key={`ac${i}`} className="w-8 text-center">{inner}</span>
+                )
+              })}
+            </div>
+
+            {/* bottom operand */}
             <div className="flex items-center justify-end gap-2 border-b-2 border-ink pb-1">
               <span className="mr-1 text-inksoft">{sign}</span>
-              {bCols.map((d, i) => (
+              {bDisp.map((d, i) => (
                 <span key={`bc${i}`} className="w-8 text-center">{d}</span>
               ))}
             </div>
-            {/* The answer row — each column is its own slot you tap into. */}
+
+            {/* answer — per-column entry, right to left */}
             <div className="flex justify-end gap-2 pt-1.5">
               {cols.map((c, i) => {
                 const isActive = i === activeIndex && !solved
@@ -188,9 +277,9 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
                     key={`rc${i}`}
                     type="button"
                     onClick={() => !solved && setActiveIndex(i)}
-                    aria-label={`${PLACE_SHORT[maxLen - 1 - i]} place`}
+                    aria-label={`${PLACE_SHORT[maxLen - 1 - i]} place answer`}
                     className={[
-                      'h-11 w-8 rounded-md text-center align-middle transition',
+                      'h-11 w-8 rounded-md text-center transition',
                       solved ? 'text-good' : c !== null ? 'text-good' : 'text-kraftd',
                       isActive ? 'bg-glow/50 ring-2 ring-berry' : 'hover:bg-glow/20',
                     ].join(' ')}
@@ -202,16 +291,28 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
             </div>
           </div>
 
-          {/* Which place am I filling? */}
-          {!solved && (
-            <p className="mt-2 text-center font-serif text-sm text-inksoft">
-              {activeIndex === maxLen - 1 ? 'Start with the ' : 'Now the '}
-              <b className="text-ink">{activePlace}</b>
-              {activeIndex === maxLen - 1 ? ' — the right-most column.' : ' column.'}
+          {/* how-to + clear */}
+          <div className="mt-2 text-center">
+            <p className="font-serif text-sm text-inksoft">
+              {op === '-'
+                ? 'Not enough in a column? Tap the top number to borrow 10 from its neighbor.'
+                : 'Carried a ten? Tap above the next column to write a little 1.'}
             </p>
-          )}
+            {!solved && (
+              <p className="mt-1 font-serif text-sm text-inksoft">
+                {activeIndex === maxLen - 1 ? 'Start with the ' : 'Now the '}
+                <b className="text-ink">{activePlace}</b>
+                {activeIndex === maxLen - 1 ? ' — the right-most column.' : ' column.'}
+              </p>
+            )}
+            {anyMarks && !solved && (
+              <button type="button" onClick={clearMarks} className="mt-1 font-serif text-xs text-berry underline">
+                ✏️ clear my marks
+              </button>
+            )}
+          </div>
 
-          {/* Tap-friendly digit pad + backspace. */}
+          {/* digit pad */}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
               <button
@@ -236,11 +337,9 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
           </div>
         </div>
 
-        {/* RIGHT — the live Story Ledger. */}
         <EquationPane value={ledgerValue} />
       </div>
 
-      {/* Stock bar — work coming in, never a score. */}
       <div className="mx-auto mt-5 max-w-md">
         <div className="mb-1 text-center text-sm text-inksoft">Pantry stock coming in…</div>
         <div className="h-3 overflow-hidden rounded-full border border-kraftd bg-paper2">
@@ -250,15 +349,10 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
 
       <div className="mt-4 text-center">
         {!solved && (
-          <button
-            type="button"
-            onClick={submit}
-            className="glued rounded-full bg-good px-6 py-3 font-hand text-lg text-paper transition active:translate-y-[3px]"
-          >
+          <button type="button" onClick={submit} className="glued rounded-full bg-good px-6 py-3 font-hand text-lg text-paper transition active:translate-y-[3px]">
             🪔 Stock the shelves
           </button>
         )}
-
         {feedback && (
           <p className={['mx-auto mt-4 max-w-xl text-lg leading-relaxed', feedback.ok ? 'text-good' : 'text-ink'].join(' ')}>
             {feedback.text}
