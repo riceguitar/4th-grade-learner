@@ -1,6 +1,7 @@
 import { useScene } from '@/state/sceneStore'
 import { useWisp } from '@/state/wispStore'
 import { getProgress, resetAll } from '@/storage/store'
+import { getPlayer, clearPlayer } from '@/sync/identity'
 import { HillScene } from './HillScene'
 import { useEffect } from 'react'
 
@@ -16,6 +17,12 @@ export function TitleScene() {
   const go = useScene((s) => s.go)
   const hideWisp = useWisp((s) => s.hide)
   const started = getProgress().started
+  const player = getPlayer()
+
+  function switchPlayer() {
+    clearPlayer()
+    if (typeof window !== 'undefined') window.location.reload()
+  }
 
   // The title card is a quiet moment — tuck Wisp's bubble away here.
   useEffect(() => {
@@ -84,6 +91,15 @@ export function TitleScene() {
       >
         Peek at the parent view →
       </button>
+
+      {player && (
+        <p className="mt-4 font-serif text-xs text-inksoft">
+          Playing as <b className="text-ink">{player.nickname}</b> ·{' '}
+          <button onClick={switchPlayer} className="cursor-pointer underline hover:text-berry">
+            switch player
+          </button>
+        </p>
+      )}
     </div>
   )
 }

@@ -1,4 +1,8 @@
-import { useScene } from '@/state/sceneStore'
+import { useEffect, useState } from 'react'
+import { useScene, type SceneName } from '@/state/sceneStore'
+import { getPlayer } from '@/sync/identity'
+import { startAutoSync, stopAutoSync } from '@/sync/sync'
+import { PlayerGate } from '@/scenes/PlayerGate'
 import { SceneFrame } from '@/scenes/SceneFrame'
 import { TitleScene } from '@/scenes/TitleScene'
 import { VillageMapScene } from '@/scenes/VillageMapScene'
@@ -8,16 +12,26 @@ import { DecorateScene } from '@/scenes/DecorateScene'
 import { RewardScene } from '@/scenes/RewardScene'
 import { FinaleScene } from '@/scenes/FinaleScene'
 import { DashboardScene } from '@/scenes/DashboardScene'
-import type { SceneName } from '@/state/sceneStore'
 
 /**
- * App — the whole game is a scene stack. We switch on the current scene name
- * and render it inside the persistent <SceneFrame> (starfield + companion +
- * paper stage). Keying the active scene by name forces a clean remount as Alana
- * moves between beats, so each scene starts fresh.
+ * App — first, identify the player (nickname + age) so their village can sync to
+ * the server and follow them across devices. Once we have a player, the whole
+ * game is a scene stack rendered inside the persistent <SceneFrame>, and a
+ * best-effort background autosave keeps the server copy up to date.
  */
 export default function App() {
+  const [player, setPlayerState] = useState(() => getPlayer())
   const name = useScene((s) => s.name)
+
+  useEffect(() => {
+    if (player) startAutoSync()
+    return () => stopAutoSync()
+  }, [player])
+
+  if (!player) {
+    return <PlayerGate onReady={() => setPlayerState(getPlayer())} />
+  }
+
   return <SceneFrame>{renderScene(name)}</SceneFrame>
 }
 

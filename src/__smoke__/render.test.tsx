@@ -1,9 +1,14 @@
 import { renderToString } from 'react-dom/server'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
 import App from '@/App'
 import { TitleScene } from '@/scenes/TitleScene'
 import { ChapterScene } from '@/scenes/ChapterScene'
 import { useScene } from '@/state/sceneStore'
+
+// A player must be identified before the game renders (else the PlayerGate shows).
+beforeAll(() => {
+  localStorage.setItem('lh.player', JSON.stringify({ nickname: 'Test', age: 9, id: 'test-9' }))
+})
 
 /**
  * Render smoke test — catches mount-time crashes the type-checker can't see

@@ -14,6 +14,8 @@ import { useScene } from '@/state/sceneStore'
 beforeAll(() => {
   // Tell React this is a valid act() environment (silences the warning).
   ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
+  // Identify a player so the game renders past the PlayerGate.
+  localStorage.setItem('lh.player', JSON.stringify({ nickname: 'Test', age: 9, id: 'test-9' }))
   // Web Speech isn't in jsdom; stub it so narration effects don't throw.
   const synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [] as unknown[] }
   ;(globalThis as Record<string, unknown>).speechSynthesis = synth

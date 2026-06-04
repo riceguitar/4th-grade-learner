@@ -39,6 +39,8 @@ interface WorldState {
 
   /** Clear the whole world back to empty. */
   reset: () => void
+  /** Re-read the world from localStorage (after a server sync overwrites it). */
+  hydrateFromStorage: () => void
 }
 
 const initial: World = getWorld()
@@ -107,6 +109,11 @@ export const useWorld = create<WorldState>((set, get) => {
     reset: () => {
       set({ placements: [], items: [], theme: 'dusk', decor: {} })
       persist({ placements: [], items: [], theme: 'dusk', decor: {} })
+    },
+
+    hydrateFromStorage: () => {
+      const w = getWorld()
+      set({ placements: w.placements, items: w.items, theme: w.theme, decor: w.decor })
     },
   }
 })
