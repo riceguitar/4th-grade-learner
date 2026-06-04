@@ -2,23 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { useScene } from '@/state/sceneStore'
 import { useWorld } from '@/state/worldStore'
 import { useWisp } from '@/state/wispStore'
-import { RoomView } from '@/decorate/RoomView'
+import { HouseView } from '@/decorate/HouseView'
+import type { ItemLive } from '@/decorate/RoomView'
+import { rotFromPointer, scaleFromPointer } from '@/decorate/handleMath'
 import { ROOM_STICKERS, STICKER_BY_KIND, WALLPAPERS, FLOORS } from '@/decorate/roomArt'
 import { CATEGORIES, ROOM_PALETTE, type RoomCategory } from '@/decorate/roomKit'
-
-const ROOM_H = 190
 
 function clampPct(v: number): number {
   return Math.max(2, Math.min(98, v))
 }
-function clampScale(v: number): number {
-  return Math.max(0.4, Math.min(3, Math.round(v * 20) / 20))
-}
+
+/** A pointer gesture in flight on one piece. Move re-maps room-relative percent;
+ * rotate/resize use the piece's on-screen centre captured at gesture start. */
+type Gesture =
+  | { kind: 'move'; id: string; roomId: string }
+  | { kind: 'rotate'; id: string; roomId: string; cx: number; cy: number }
+  | { kind: 'resize'; id: string; roomId: string; cx: number; cy: number; startDist: number; baseScale: number }
 
 /**
- * InteriorScene — "step inside & decorate." An open-front dollhouse: the house's
- * stacked rooms, each paintable (wallpaper + floor) and fillable with recolorable
- * SVG furniture she drags around. No score, no fail — her dollhouse.
+ * InteriorScene — "step inside & decorate." An open-front dollhouse rendered as a
+ * real house (HouseView): paint each room's wallpaper + floor, fill it with
+ * recolorable SVG furniture, then move / resize / spin each piece with handles
+ * right on the piece. No score, no fail — her dollhouse.
  */
 export function InteriorScene() {
   const go = useScene((s) => s.go)
@@ -54,32 +59,48 @@ export function InteriorScene() {
   const [cat, setCat] = useState<RoomCategory>('beds')
   const [tab, setTab] = useState<'add' | 'paint'>('add')
 
-  // room container refs (for percent math during drag)
+  // room container refs (for percent math during a move) + the gesture machine
   const roomRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
-  const dragRef = useRef<{ id: string; roomId: string } | null>(null)
-  const dragPosRef = useRef<{ x: number; y: number } | null>(null)
-  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null)
+  const gestureRef = useRef<Gesture | null>(null)
+  const liveRef = useRef<ItemLive | null>(null)
+  const [live, setLiveState] = useState<ItemLive | null>(null)
+  function setLive(v: ItemLive | null) {
+    liveRef.current = v
+    setLiveState(v)
+  }
 
-  // commit-on-release drag: move updates a local override (cheap), pointer-up persists once.
+  // commit-on-release: a gesture updates a cheap local override; pointer-up
+  // persists the changed fields once.
   useEffect(() => {
     function move(e: PointerEvent) {
-      const d = dragRef.current
-      if (!d) return
-      const roomEl = roomRefs.current.get(d.roomId)
-      if (!roomEl) return
-      const r = roomEl.getBoundingClientRect()
-      const x = clampPct(((e.clientX - r.left) / r.width) * 100)
-      const y = clampPct(((e.clientY - r.top) / r.height) * 100)
-      dragPosRef.current = { x, y }
-      setDrag({ id: d.id, x, y })
+      const g = gestureRef.current
+      if (!g) return
+      if (g.kind === 'move') {
+        const roomEl = roomRefs.current.get(g.roomId)
+        if (!roomEl) return
+        const r = roomEl.getBoundingClientRect()
+        const x = clampPct(((e.clientX - r.left) / r.width) * 100)
+        const y = clampPct(((e.clientY - r.top) / r.height) * 100)
+        setLive({ id: g.id, x, y })
+      } else if (g.kind === 'rotate') {
+        setLive({ id: g.id, rot: rotFromPointer(g.cx, g.cy, e.clientX, e.clientY) })
+      } else {
+        setLive({ id: g.id, scale: scaleFromPointer(g.cx, g.cy, e.clientX, e.clientY, g.startDist, g.baseScale) })
+      }
     }
     function up() {
-      const d = dragRef.current
-      const p = dragPosRef.current
-      if (d && p) updateRoomItem(cottageId, d.roomId, d.id, { x: p.x, y: p.y })
-      dragRef.current = null
-      dragPosRef.current = null
-      setDrag(null)
+      const g = gestureRef.current
+      const p = liveRef.current
+      if (g && p) {
+        const patch: Record<string, number> = {}
+        if (p.x != null) patch.x = p.x
+        if (p.y != null) patch.y = p.y
+        if (p.scale != null) patch.scale = p.scale
+        if (p.rot != null) patch.rot = p.rot
+        if (Object.keys(patch).length) updateRoomItem(cottageId, g.roomId, g.id, patch)
+      }
+      gestureRef.current = null
+      setLive(null)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
@@ -93,8 +114,41 @@ export function InteriorScene() {
     e.stopPropagation()
     setSelectedId(itemId)
     setActiveRoomId(roomId)
-    dragRef.current = { id: itemId, roomId }
-    dragPosRef.current = null
+    gestureRef.current = { kind: 'move', id: itemId, roomId }
+    liveRef.current = null
+  }
+
+  /** Centre of a piece on screen, read from its [data-item] wrapper at gesture start. */
+  function pieceCenter(e: React.PointerEvent): { cx: number; cy: number } | null {
+    const el = (e.target as HTMLElement).closest('[data-item]') as HTMLElement | null
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }
+  }
+
+  function startRotate(itemId: string, roomId: string, e: React.PointerEvent) {
+    const c = pieceCenter(e)
+    if (!c) return
+    setSelectedId(itemId)
+    setActiveRoomId(roomId)
+    gestureRef.current = { kind: 'rotate', id: itemId, roomId, cx: c.cx, cy: c.cy }
+  }
+
+  function startResize(itemId: string, roomId: string, e: React.PointerEvent) {
+    const c = pieceCenter(e)
+    if (!c) return
+    const item = rooms.find((r) => r.id === roomId)?.items.find((i) => i.id === itemId)
+    setSelectedId(itemId)
+    setActiveRoomId(roomId)
+    gestureRef.current = {
+      kind: 'resize',
+      id: itemId,
+      roomId,
+      cx: c.cx,
+      cy: c.cy,
+      startDist: Math.max(8, Math.hypot(e.clientX - c.cx, e.clientY - c.cy)),
+      baseScale: item?.scale ?? 1,
+    }
   }
 
   function addSticker(kind: string) {
@@ -154,54 +208,25 @@ export function InteriorScene() {
         </button>
       </div>
 
-      {/* room tabs */}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {rooms.map((r) => (
-          <button
-            key={r.id}
-            onClick={() => {
-              setActiveRoomId(r.id)
-              setSelectedId(null)
-            }}
-            className={[
-              'rounded-full border-2 px-3 py-1 font-serif text-sm transition',
-              r.id === activeRoom?.id ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/50 bg-paper2/70 text-inksoft hover:bg-glow/20',
-            ].join(' ')}
-          >
-            {r.name}
-          </button>
-        ))}
-      </div>
-
       <div className="mt-3 grid gap-6 lg:grid-cols-[3fr_2fr]">
         {/* LEFT — the dollhouse */}
         <div>
-          <div className="mx-auto w-full max-w-[760px] rounded-xl bg-[#cfe0f0] p-2 shadow-[0_12px_30px_rgba(0,0,0,.25)]">
-            {/* roof — SVG so it scales to the dollhouse width */}
-            <svg viewBox="0 0 100 13" preserveAspectRatio="none" className="block w-full" style={{ height: 48 }} aria-hidden>
-              <polygon points="1,13 50,1 99,13" fill="#e8806b" />
-            </svg>
-            <div className="overflow-hidden rounded-md border-[5px] border-[#c98a5e]">
-              {rooms.map((r) => (
-                <RoomView
-                  key={r.id}
-                  room={r}
-                  active={r.id === activeRoom?.id}
-                  selectedId={selectedId}
-                  height={ROOM_H}
-                  dragOverride={drag}
-                  containerRef={(el) => roomRefs.current.set(r.id, el)}
-                  onSelectItem={(id, e) => selectItem(id, r.id, e)}
-                  onRoomTap={() => {
-                    setActiveRoomId(r.id)
-                    setSelectedId(null)
-                  }}
-                />
-              ))}
-            </div>
-          </div>
+          <HouseView
+            rooms={rooms}
+            activeRoomId={activeRoom?.id ?? ''}
+            selectedId={selectedId}
+            live={live}
+            registerRoomRef={(id, el) => roomRefs.current.set(id, el)}
+            onSelectItem={selectItem}
+            onRoomTap={(roomId) => {
+              setActiveRoomId(roomId)
+              setSelectedId(null)
+            }}
+            onRotateStart={startRotate}
+            onResizeStart={startResize}
+          />
           <p className="mt-2 text-center font-serif text-xs text-inksoft">
-            Tap a room to choose it, then add furniture. Drag any piece to move it.
+            Tap a piece to pick it up. Drag to move it, pull the corner ⤢ to resize, and spin it with the ↻ knob on top.
           </p>
         </div>
 
@@ -285,11 +310,12 @@ export function InteriorScene() {
             </>
           )}
 
-          {/* selected-item editor */}
+          {/* selected-item editor — size + spin now live on the piece as handles;
+              this panel keeps the non-gesture actions */}
           {selItem && selDef && (
             <div className="mt-3 rounded-xl border-2 border-kraftd/40 bg-paper2/50 p-3">
               <div className="mb-2 font-serif text-sm text-inksoft">
-                Editing <b className="text-ink">{selDef.label}</b>
+                Editing <b className="text-ink">{selDef.label}</b> — drag it to move, pull the corner to resize, spin with the top knob.
               </div>
               {selDef.recolorable && (
                 <div className="mb-3 flex flex-wrap gap-1.5">
@@ -304,10 +330,6 @@ export function InteriorScene() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-serif text-sm text-inksoft">Size</span>
-                <button onClick={() => patchSel({ scale: clampScale((selItem.scale ?? 1) - 0.15) })} className={ctl()}>−</button>
-                <button onClick={() => patchSel({ scale: clampScale((selItem.scale ?? 1) + 0.15) })} className={ctl()}>+</button>
-                <button onClick={() => patchSel({ rot: ((selItem.rot ?? 0) + 15) % 360 })} className={ctl('px-3 w-auto')}>↻ turn</button>
                 <button onClick={() => patchSel({ flip: !selItem.flip })} className={ctl('px-3 w-auto')}>⇄ flip</button>
                 <button onClick={bringFront} className={ctl('px-3 w-auto')}>⤒ front</button>
                 <button onClick={removeSel} className="glued ml-auto h-8 rounded-lg border-2 border-berry/60 bg-paper px-3 font-serif text-sm text-berry">🗑 remove</button>
