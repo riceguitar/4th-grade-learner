@@ -206,14 +206,21 @@ export function AreaModel({ spec, onAttempt, onComplete }: ManipProps) {
   const colOnes = bParts.ones || 0
   const rowTens = aParts.tens || 0
   const rowOnes = aParts.ones || 0
-  const colTemplate = [colTens, colOnes]
-    .map((v) => `${Math.max(0.55, v / 10) }fr`)
-    .filter((_v, i) => (i === 0 ? colTens !== 0 : colOnes !== 0))
-    .join(' ') || '1fr'
-  const rowTemplate = [rowTens, rowOnes]
-    .map((v) => `${Math.max(34, v * 2.2)}px`)
-    .filter((_v, i) => (i === 0 ? rowTens !== 0 : rowOnes !== 0))
-    .join(' ')
+  // Cell sizing: keep a HINT of proportion (tens bigger than ones) but with solid
+  // MINIMUMS so every room comfortably holds its label + the typed number. The old
+  // purely-proportional sizing made the ones-cells too small and the text overlapped.
+  const colCells: string[] = []
+  if (colTens !== 0) colCells.push(`minmax(108px, ${Math.max(1, colTens / 10)}fr)`)
+  if (colOnes !== 0) colCells.push('minmax(90px, 1.1fr)')
+  const colTemplate = colCells.join(' ') || 'minmax(108px, 1fr)'
+
+  const rowCells: string[] = []
+  if (rowTens !== 0) rowCells.push(`${Math.max(88, Math.min(150, rowTens * 1.5))}px`)
+  if (rowOnes !== 0) rowCells.push('72px')
+  const rowTemplate = rowCells.join(' ')
+
+  // The room she's currently filling (for the "now tiling X × Y" prompt).
+  const activeRoomDef = rooms[activeRoom]?.live ? rooms[activeRoom] : undefined
 
   // Which rooms to actually render (skip the degenerate 0-side ones for 4×1 floors).
   const renderRooms = rooms.map((r, i) => ({ r, i })).filter(({ r }) => r.live)
@@ -285,30 +292,33 @@ export function AreaModel({ spec, onAttempt, onComplete }: ManipProps) {
                       disabled={solved}
                       aria-label={`The ${commas(r.side)} by ${commas(r.top)} room`}
                       className={[
-                        'paper-texture glued relative flex flex-col items-center justify-center rounded-md border-2 px-2 py-1 text-center transition',
-                        roomTint[i] ?? 'bg-glow/20',
+                        'glued relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 px-2 py-1.5 text-center transition',
+                        isActive && !solved ? 'bg-glow/45' : roomTint[i] ?? 'bg-glow/20',
                         solved || fits
                           ? 'border-good'
                           : off
-                            ? 'border-berry border-dashed'
+                            ? 'border-dashed border-berry'
                             : isActive
-                              ? 'border-berry ring-4 ring-berry/20'
+                              ? 'border-berry ring-4 ring-berry/40'
                               : 'border-kraftd',
                         solved ? 'cursor-default' : 'cursor-pointer',
                         off ? 'translate-y-[-2px] rotate-[-1deg]' : '',
                       ].join(' ')}
                     >
-                      <span className="font-hand text-xs leading-none text-inksoft">
+                      <span className="whitespace-nowrap font-hand text-[11px] leading-none text-inksoft">
                         {commas(r.side)} × {commas(r.top)}
                       </span>
                       <span
                         className={[
-                          'mt-0.5 font-hand text-2xl leading-none',
-                          entry == null ? 'text-kraftd' : fits ? 'text-good' : 'text-ink',
+                          'font-hand text-2xl leading-none',
+                          entry == null ? (isActive ? 'text-berry' : 'text-kraftd') : fits ? 'text-good' : 'text-ink',
                         ].join(' ')}
                       >
-                        {entry == null ? (isActive ? '▯' : '·') : commas(entry)}
+                        {entry == null ? (isActive ? '▮' : '·') : commas(entry)}
                       </span>
+                      {isActive && !solved && entry == null && (
+                        <span className="whitespace-nowrap text-[10px] italic text-berry">type here</span>
+                      )}
                       {fits && <span className="absolute right-1 top-1 text-xs">✓</span>}
                     </button>
                   )
@@ -317,8 +327,19 @@ export function AreaModel({ spec, onAttempt, onComplete }: ManipProps) {
             </div>
           </div>
 
+          {/* What am I filling right now? Makes "click a room, then type" obvious. */}
+          {!solved && activeRoomDef && (
+            <p className="mt-3 text-center font-serif text-ink">
+              Now tiling{' '}
+              <b className="rounded bg-glow/50 px-1.5 py-0.5">
+                {commas(activeRoomDef.side)} × {commas(activeRoomDef.top)}
+              </b>{' '}
+              — how many tiles? <span className="text-inksoft">(type a number, or tap below)</span>
+            </p>
+          )}
+
           {/* Digit pad. */}
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
               <button
                 key={d}
@@ -342,8 +363,8 @@ export function AreaModel({ spec, onAttempt, onComplete }: ManipProps) {
           </div>
 
           <p className="mt-2 text-center text-sm text-inksoft">
-            Tap a room, then count its tiles: <b className="text-ink">rows × columns</b>. Type a
-            number or tap a digit; use ← → to move between rooms.
+            Tap a room (or use ← →) to choose it, then type how many tiles fit:{' '}
+            <b className="text-ink">rows × columns</b>.
           </p>
         </div>
 
