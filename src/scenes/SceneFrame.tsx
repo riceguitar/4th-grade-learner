@@ -46,12 +46,14 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
       <div className="relative z-10 w-full max-w-[920px] animate-fade">
         <div className="paper-texture glued-lg relative rounded-2xl border border-[#e7d8b6] px-8 pb-8 pt-7 min-h-[600px]">
           {children}
-
-          {/* Wisp lives inside the stage, bottom-left, like the prototype. */}
-          <div className="pointer-events-none absolute bottom-4 left-5 z-20">
-            <Wisp />
-          </div>
         </div>
+      </div>
+
+      {/* Wisp floats in the night-sky margin, in the lower-left CORNER of the
+          window — deliberately outside the paper stage so the sprite and its
+          bubble never sit on top of the buttons or the work area. */}
+      <div className="pointer-events-none absolute bottom-5 left-5 z-30">
+        <Wisp />
       </div>
     </div>
   )

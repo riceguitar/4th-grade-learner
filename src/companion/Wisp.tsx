@@ -23,7 +23,7 @@ export function Wisp() {
 
   return (
     <div
-      className="pointer-events-none absolute bottom-[18px] left-[22px] z-10 flex items-end gap-2.5"
+      className="pointer-events-none flex items-end gap-2.5"
       aria-live="polite"
     >
       {/* The folded-paper lantern sprite */}
