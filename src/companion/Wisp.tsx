@@ -15,7 +15,7 @@ import { useWisp, type WispMood } from '@/state/wispStore'
  * Reads `useWisp`; the sprite itself stays on screen, only the bubble toggles.
  */
 export function Wisp() {
-  const { message, mood, visible } = useWisp()
+  const { message, mood, visible, hide } = useWisp()
 
   // A warm glow tint per mood — celebrate burns a touch brighter; encourage and
   // the rest stay soft and steady. None of these are "bad" states.
@@ -45,11 +45,19 @@ export function Wisp() {
         <div className="absolute left-4 top-7 h-1 w-2 rounded-b-[6px] border-b-2 border-[#5a3d12]" />
       </div>
 
-      {/* Speech bubble — only when Wisp has something warm to say */}
+      {/* Speech bubble — only when Wisp has something warm to say. Fixed width
+          (so it reads as sentences, never a one-word column), tap to tuck away,
+          and it auto-dismisses via the store so it never lingers. */}
       {visible && message && (
-        <div className="animate-fade pointer-events-auto max-w-[330px] rounded-[14px] border-2 border-[#e6cf9c] bg-white px-3 py-2 font-sans text-[15px] text-inksoft glued">
-          {message}
-        </div>
+        <button
+          type="button"
+          onClick={hide}
+          aria-label="Tuck away Wisp's note"
+          className="animate-fade pointer-events-auto w-[240px] cursor-pointer select-none rounded-[14px] border-2 border-[#e6cf9c] bg-white px-3.5 py-2.5 text-left font-sans text-[14.5px] leading-snug text-inksoft glued [overflow-wrap:normal]"
+        >
+          <span className="block">{message}</span>
+          <span className="mt-1 block text-[11px] italic text-[#b9a988]">tap to tuck away</span>
+        </button>
       )}
     </div>
   )

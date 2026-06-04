@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useWisp } from '@/state/wispStore'
 
 /**
  * The flat list of named scenes the app can show. The orchestrator's `App.tsx`
@@ -50,16 +51,21 @@ export const useScene = create<SceneState>((set, get) => ({
   sessionId: SESSION_ID,
   history: [],
 
-  go: (name, params = {}) =>
+  go: (name, params = {}) => {
+    // Clear any lingering companion bubble so a line from the last scene can't
+    // follow Alana into the next one.
+    useWisp.getState().hide()
     set((s) => ({
       name,
       params,
       history: [...s.history, { name: s.name, params: s.params }],
-    })),
+    }))
+  },
 
   back: () => {
     const { history } = get()
     if (history.length === 0) return
+    useWisp.getState().hide()
     const prev = history[history.length - 1]
     set({
       name: prev.name,

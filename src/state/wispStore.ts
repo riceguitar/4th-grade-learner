@@ -21,12 +21,30 @@ interface WispState {
   hide: () => void
 }
 
+/**
+ * A single shared auto-dismiss timer so Wisp's notes never linger. Each new
+ * `say` resets it; the bubble tucks itself away after a few seconds so a stale
+ * line can't sit on screen (and `hide` / scene changes can clear it early).
+ */
+let hideTimer: ReturnType<typeof setTimeout> | null = null
+const AUTO_HIDE_MS = 5200
+
 export const useWisp = create<WispState>((set) => ({
   message: '',
   mood: 'idle',
   visible: false,
 
-  say: (message, mood = 'idle') => set({ message, mood, visible: true }),
+  say: (message, mood = 'idle') => {
+    if (hideTimer) clearTimeout(hideTimer)
+    set({ message, mood, visible: true })
+    hideTimer = setTimeout(() => set({ visible: false }), AUTO_HIDE_MS)
+  },
 
-  hide: () => set({ visible: false }),
+  hide: () => {
+    if (hideTimer) {
+      clearTimeout(hideTimer)
+      hideTimer = null
+    }
+    set({ visible: false })
+  },
 }))
