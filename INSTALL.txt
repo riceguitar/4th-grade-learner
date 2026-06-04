@@ -1,0 +1,55 @@
+Lanternhaven — how Alana opens it on her Mac
+=============================================
+
+THE SHORT VERSION
+-----------------
+Lanternhaven is a normal Mac app. After it's built (see "Build it" below), you'll
+have a file named:
+
+    release/mac-arm64/Lanternhaven.app      (Apple-Silicon Mac)
+    release/mac/Lanternhaven.app            (Intel Mac)
+
+1. Drag "Lanternhaven.app" to your Applications folder (or onto Alana's Desktop).
+2. Alana double-clicks the icon. That's it — her own window, no terminal, no browser.
+
+FIRST TIME IT OPENS (one-time, ~10 seconds)
+-------------------------------------------
+Because this is a personal app we haven't paid Apple to "notarize" ($99/yr, not
+worth it for home use), macOS is cautious the very first time:
+
+  • If you see "Lanternhaven can't be opened because Apple cannot check it for
+    malicious software":
+      → Right-click (or Control-click) the app icon → choose "Open" → click "Open".
+    You only do this ONCE. After that, double-click works normally forever.
+
+  • Or: System Settings → Privacy & Security → scroll down → "Open Anyway".
+
+IS IT SAFE / PRIVATE?
+---------------------
+Yes. It is fully OFFLINE: no internet, no accounts, no logins, nothing leaves the
+Mac. Everything Alana does — her progress and her decorated village — is saved
+locally on this computer at:
+
+    ~/Library/Application Support/Lanternhaven
+
+(That's also where a backup would be a simple file copy.)
+
+UPDATING (when new weeks are added)
+-----------------------------------
+When more weeks (multiplication, fractions, …) are added, just rebuild and replace
+the .app — her saved village and progress carry over untouched.
+
+----------------------------------------------------------------------
+FOR THE DEVELOPER (David)
+----------------------------------------------------------------------
+  npm run dev        # hot-reloading dev server at http://localhost:5191
+  npm run app:run    # build the web bundle + launch it in the Electron window
+  npm run app:build  # build + package the macOS .app into release/
+  npm test           # run the test suite
+
+Notes:
+  • The app is a React/TypeScript renderer loaded by a tiny Electron shell
+    (electron/main.cjs) over a custom app:// origin, so localStorage persists.
+  • Unsigned build: CSC_IDENTITY_AUTODISCOVERY=false is set in app:build.
+  • To make double-click "just work" with zero warning, buy an Apple Developer
+    account and sign+notarize — optional, only matters if you share it beyond home.
