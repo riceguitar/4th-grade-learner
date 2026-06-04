@@ -55,7 +55,7 @@ export function FinaleScene() {
 
       <WorldView placements={placements} items={items} theme={theme} height={240} />
 
-      <p className="font-serif text-lg text-ink my-4 max-w-xl mx-auto leading-relaxed">
+      <p className="font-serif text-lg text-ink my-4 max-w-3xl mx-auto leading-relaxed">
         The lanterns are lit, the work of your hands stands strong, and the village is a little more
         whole — because you stayed with the tricky parts and built them true.
       </p>

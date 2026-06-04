@@ -25,7 +25,7 @@ export function PlayerGate({ onReady }: { onReady: () => void }) {
 
   return (
     <div
-      className="flex min-h-screen w-full items-center justify-center p-6"
+      className="flex h-screen w-full items-center justify-center overflow-y-auto p-6"
       style={{ background: 'radial-gradient(1200px 700px at 50% -10%, #2c3566, #14162c 80%), #1b1f3a' }}
     >
       <div className="paper-texture glued-lg w-full max-w-[520px] rounded-2xl border border-[#e7d8b6] px-8 py-10 text-center">

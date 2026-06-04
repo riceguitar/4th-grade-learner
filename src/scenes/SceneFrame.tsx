@@ -1,33 +1,28 @@
 import React, { useMemo } from 'react'
 import { Wisp } from '@/companion/Wisp'
 import { NavBar } from '@/scenes/NavBar'
-import { useScene } from '@/state/sceneStore'
-
-// Spatial / creative scenes get a wide stage that uses the whole screen; reading
-// and math scenes stay a comfortable readable width.
-const WIDE_SCENES = new Set(['interior', 'decorate', 'map'])
 
 /**
  * SceneFrame — the persistent shell every scene lives inside.
  *
- * A full-screen night sky (deep blue radial, like the prototype's body bg) with
- * a soft starfield, and a centered paper "stage" card that wraps the scene's
- * own content. Wisp floats as an overlay so the companion never unmounts as
- * scenes change. This mirrors the validated prototype look: a warm lantern-lit
- * paper collage glowing against the dusk.
+ * Edge-to-edge: a full-window night sky (deep blue radial + a soft starfield)
+ * owns the whole browser window. The scene's content rides in a large floating
+ * paper panel that fills the window within a visible starry margin, scrolling
+ * internally so the sky frame never moves. Wisp floats in the corner as an
+ * overlay so the companion never unmounts as scenes change.
  */
 export function SceneFrame({ children }: { children: React.ReactNode }) {
   // A fixed, deterministic scatter of stars so the sky doesn't twinkle-jump on
-  // every re-render (it would feel jittery, not cozy).
-  const stars = useMemo(() => makeStars(46), [])
-  const wide = WIDE_SCENES.has(useScene((s) => s.name))
+  // every re-render (it would feel jittery, not cozy). More of them now that the
+  // sky fills the whole window.
+  const stars = useMemo(() => makeStars(90), [])
 
   return (
     <div
-      className="relative min-h-screen w-full flex items-center justify-center p-6"
+      className="relative flex h-screen w-full flex-col overflow-hidden p-3 sm:p-5 lg:p-8"
       style={{
         background:
-          'radial-gradient(1200px 700px at 50% -10%, #2c3566, #14162c 80%), #1b1f3a',
+          'radial-gradient(1500px 900px at 50% -12%, #2c3566, #14162c 82%), #1b1f3a',
       }}
     >
       {/* ambient starfield, behind everything */}
@@ -49,18 +44,20 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
         ))}
       </div>
 
-      {/* the centered paper stage — wide for spatial scenes, readable otherwise */}
-      <div className={`relative z-10 w-full animate-fade ${wide ? 'max-w-[min(96vw,1600px)]' : 'max-w-[920px]'}`}>
-        <div className="paper-texture glued-lg relative rounded-2xl border border-[#e7d8b6] px-8 pb-8 pt-5 min-h-[600px]">
+      {/* the floating paper stage — fills the window within the starry margin */}
+      <div className="paper-texture glued-lg relative z-10 flex min-h-0 w-full flex-1 animate-fade flex-col overflow-hidden rounded-3xl border border-[#e7d8b6]">
+        <div className="shrink-0 px-5 pt-4 sm:px-8 sm:pt-5">
           <NavBar />
+        </div>
+        {/* the scene scrolls inside the panel; the sky frame stays put */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-7 sm:px-8 sm:pb-9">
           {children}
         </div>
       </div>
 
-      {/* Wisp floats in the night-sky margin, in the lower-left CORNER of the
-          window — deliberately outside the paper stage so the sprite and its
-          bubble never sit on top of the buttons or the work area. */}
-      <div className="pointer-events-none absolute bottom-5 left-5 z-30">
+      {/* Wisp floats in the night-sky margin, lower-left, outside the stage so the
+          sprite and its bubble never sit on top of the buttons or the work area. */}
+      <div className="pointer-events-none absolute bottom-4 left-4 z-30">
         <Wisp />
       </div>
     </div>
@@ -87,7 +84,7 @@ function makeStars(count: number): Star[] {
     const sz = rnd() * 2.6 + 1
     out.push({
       left: `${rnd() * 100}%`,
-      top: `${rnd() * 64}%`,
+      top: `${rnd() * 92}%`,
       size: `${sz}px`,
       opacity: rnd() * 0.6 + 0.4,
     })

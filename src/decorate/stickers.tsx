@@ -1,16 +1,19 @@
 import type { CSSProperties, ReactElement } from 'react'
+import { dedupeStickers, type OutdoorSticker } from '@/decorate/outdoorKit'
+import { NEW_OUTDOOR_STICKERS } from '@/decorate/outdoorArt'
 
 /**
- * The decorate kit: scene themes, a rich color palette, a tray of placeable
- * stickers (recolorable paper-collage art + lively emoji), and a fully
- * customizable cottage. This is the "materials" for Alana's sacred free zone —
- * deliberately generous, because the decorating IS the reward.
+ * The decorate kit: scene themes, a rich color palette, and a big tray of
+ * placeable stickers — all ORIGINAL SVG/CSS art, no emoji. This is the
+ * "materials" for Alana's sacred free zone, deliberately generous because the
+ * decorating IS the reward. The bulk of the tray now comes from the themed
+ * outdoorArt/ batches (drawn in the same storybook style as the house interiors);
+ * a handful of original CSS pieces below round it out.
  */
 
 // ---- Scene themes (sky + grass) ----
 export interface Theme {
   label: string
-  emoji: string
   sky: string
   grass: string
   grassDark: string
@@ -20,7 +23,6 @@ export interface Theme {
 export const THEMES: Record<string, Theme> = {
   day: {
     label: 'Day',
-    emoji: '☀️',
     sky: 'linear-gradient(#aee0f5 0%, #cfeef8 55%, #eaf7e2 100%)',
     grass: '#74c25c',
     grassDark: '#5fae4c',
@@ -29,7 +31,6 @@ export const THEMES: Record<string, Theme> = {
   },
   dusk: {
     label: 'Dusk',
-    emoji: '🌆',
     sky: 'linear-gradient(#2b2f5e 0%, #5b6aa8 58%, #c98fb0 100%)',
     grass: '#5f9e5a',
     grassDark: '#4d8c4a',
@@ -38,7 +39,6 @@ export const THEMES: Record<string, Theme> = {
   },
   night: {
     label: 'Night',
-    emoji: '🌙',
     sky: 'linear-gradient(#141831 0%, #222a55 58%, #3c4a86 100%)',
     grass: '#3f7a47',
     grassDark: '#33663b',
@@ -62,32 +62,13 @@ const glued: CSSProperties = { filter: 'drop-shadow(1px 2px 0 rgba(0,0,0,.18))' 
 const box = (s: number): CSSProperties => ({ position: 'relative', width: s, height: s, ...glued })
 
 // ---- Sticker registry ----
-export interface StickerDef {
-  kind: string
-  label: string
-  recolorable: boolean
-  defaultColor?: string
-  base: number // base width in px at scale 1
-  render: (color: string, size: number) => ReactElement
-}
+/** One placeable Hill sticker. Same shape used across the tray. */
+export type StickerDef = OutdoorSticker
 
-function emojiSticker(kind: string, label: string, emoji: string, base = 40): StickerDef {
-  return {
-    kind,
-    label,
-    recolorable: false,
-    base,
-    render: (_c, s) => (
-      <span style={{ fontSize: s, lineHeight: 1, ...glued }} role="img" aria-label={label}>
-        {emoji}
-      </span>
-    ),
-  }
-}
-
+/** A few original CSS-art pieces kept from the first pass (all no-emoji). */
 const CSS_STICKERS: StickerDef[] = [
   {
-    kind: 'tree', label: 'Tree', recolorable: true, defaultColor: '#4d8c4a', base: 52,
+    kind: 'tree', label: 'Tree', category: 'trees', recolorable: true, defaultColor: '#4d8c4a', base: 52,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.16, height: s * 0.42, background: '#7d5a3a', borderRadius: 2 }} />
@@ -96,7 +77,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'pine', label: 'Pine', recolorable: true, defaultColor: '#2f7d5b', base: 50,
+    kind: 'pine', label: 'Pine', category: 'trees', recolorable: true, defaultColor: '#2f7d5b', base: 50,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.14, height: s * 0.2, background: '#7d5a3a' }} />
@@ -107,7 +88,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'bush', label: 'Bush', recolorable: true, defaultColor: '#5f9e5a', base: 46,
+    kind: 'bush', label: 'Bush', category: 'trees', recolorable: true, defaultColor: '#5f9e5a', base: 46,
     render: (c, s) => (
       <div style={box(s)}>
         {[[0.0, 0.42], [0.28, 0.5], [0.56, 0.42]].map(([l, d], i) => (
@@ -117,7 +98,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'flower', label: 'Flower', recolorable: true, defaultColor: '#d64550', base: 34,
+    kind: 'flower', label: 'Flower', category: 'flowers', recolorable: true, defaultColor: '#d64550', base: 34,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.08, height: s * 0.55, background: '#4d8c4a' }} />
@@ -129,7 +110,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'tulip', label: 'Tulip', recolorable: true, defaultColor: '#c23b6b', base: 34,
+    kind: 'tulip', label: 'Tulip', category: 'flowers', recolorable: true, defaultColor: '#c23b6b', base: 34,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.08, height: s * 0.6, background: '#4d8c4a' }} />
@@ -138,7 +119,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'lantern', label: 'Lantern', recolorable: true, defaultColor: '#ffd66e', base: 30,
+    kind: 'lantern', label: 'Lantern', category: 'props', recolorable: true, defaultColor: '#ffd66e', base: 30,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.12, height: s * 0.5, background: '#7d5a3a' }} />
@@ -147,7 +128,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'fence', label: 'Fence', recolorable: true, defaultColor: '#c4a06d', base: 54,
+    kind: 'fence', label: 'Fence', category: 'build', recolorable: true, defaultColor: '#c4a06d', base: 54,
     render: (c, s) => (
       <div style={box(s)}>
         {[0.1, 0.4, 0.7].map((l) => (
@@ -158,11 +139,11 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'stone', label: 'Path stone', recolorable: true, defaultColor: '#c4a06d', base: 36,
+    kind: 'stone', label: 'Path stone', category: 'path', recolorable: true, defaultColor: '#c4a06d', base: 36,
     render: (c, s) => <div style={box(s * 0.6)}><div style={{ position: 'absolute', bottom: 0, width: s * 0.6, height: s * 0.32, background: c, borderRadius: '50%' }} /></div>,
   },
   {
-    kind: 'pond', label: 'Pond', recolorable: true, defaultColor: '#5aa6c4', base: 64,
+    kind: 'pond', label: 'Pond', category: 'path', recolorable: true, defaultColor: '#5aa6c4', base: 64,
     render: (c, s) => (
       <div style={box(s * 0.5)}>
         <div style={{ position: 'absolute', bottom: 0, width: s, height: s * 0.42, background: c, borderRadius: '50%', opacity: 0.92 }} />
@@ -171,7 +152,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'star', label: 'Star', recolorable: true, defaultColor: '#f5d76e', base: 30,
+    kind: 'star', label: 'Star', category: 'sky', recolorable: true, defaultColor: '#f5d76e', base: 30,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: s, height: s, background: c, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }} />
@@ -179,7 +160,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'cloud', label: 'Cloud', recolorable: true, defaultColor: '#ffffff', base: 56,
+    kind: 'cloud', label: 'Cloud', category: 'sky', recolorable: true, defaultColor: '#ffffff', base: 56,
     render: (c, s) => (
       <div style={box(s * 0.6)}>
         {[[0, 0.34, 0.34], [0.22, 0.18, 0.46], [0.5, 0.3, 0.34]].map(([l, b, d], i) => (
@@ -190,7 +171,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'mushroom', label: 'Mushroom', recolorable: true, defaultColor: '#d64550', base: 30,
+    kind: 'mushroom', label: 'Mushroom', category: 'props', recolorable: true, defaultColor: '#d64550', base: 30,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: s * 0.3, height: s * 0.45, background: '#fff3c4', borderRadius: '0 0 40% 40%' }} />
@@ -200,7 +181,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'heart', label: 'Heart', recolorable: true, defaultColor: '#d64550', base: 30,
+    kind: 'heart', label: 'Heart', category: 'props', recolorable: true, defaultColor: '#d64550', base: 30,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', top: '46%', left: '50%', transform: 'translate(-50%,-50%) rotate(0deg)', width: s * 0.8, height: s * 0.8, background: c, clipPath: "path('M12,21 C12,21 2,13.5 2,7.5 C2,4 5,2 7.5,3.5 C9,4.4 12,7 12,7 C12,7 15,4.4 16.5,3.5 C19,2 22,4 22,7.5 C22,13.5 12,21 12,21 Z')", WebkitClipPath: "path('M12,21 C12,21 2,13.5 2,7.5 C2,4 5,2 7.5,3.5 C9,4.4 12,7 12,7 C12,7 15,4.4 16.5,3.5 C19,2 22,4 22,7.5 C22,13.5 12,21 12,21 Z')", transformOrigin: 'center', scale: String(s / 24) }} />
@@ -208,7 +189,7 @@ const CSS_STICKERS: StickerDef[] = [
     ),
   },
   {
-    kind: 'flag', label: 'Banner', recolorable: true, defaultColor: '#b9543f', base: 40,
+    kind: 'flag', label: 'Banner', category: 'props', recolorable: true, defaultColor: '#b9543f', base: 40,
     render: (c, s) => (
       <div style={box(s)}>
         <div style={{ position: 'absolute', bottom: 0, left: s * 0.2, width: s * 0.08, height: s * 0.9, background: '#7d5a3a' }} />
@@ -218,28 +199,8 @@ const CSS_STICKERS: StickerDef[] = [
   },
 ]
 
-const EMOJI_STICKERS: StickerDef[] = [
-  emojiSticker('cat', 'Cat', '🐈'),
-  emojiSticker('dog', 'Dog', '🐕'),
-  emojiSticker('sheep', 'Sheep', '🐑'),
-  emojiSticker('rabbit', 'Rabbit', '🐰'),
-  emojiSticker('bird', 'Bird', '🐦', 34),
-  emojiSticker('butterfly', 'Butterfly', '🦋', 34),
-  emojiSticker('bee', 'Bee', '🐝', 30),
-  emojiSticker('ladybug', 'Ladybug', '🐞', 28),
-  emojiSticker('snail', 'Snail', '🐌', 32),
-  emojiSticker('hedgehog', 'Hedgehog', '🦔', 34),
-  emojiSticker('duck', 'Duck', '🦆', 34),
-  emojiSticker('turtle', 'Turtle', '🐢', 34),
-  emojiSticker('fox', 'Fox', '🦊', 34),
-  emojiSticker('rainbow', 'Rainbow', '🌈', 48),
-  emojiSticker('fountain', 'Fountain', '⛲', 46),
-  emojiSticker('potplant', 'Potted plant', '🪴', 38),
-  emojiSticker('sunflower', 'Sunflower', '🌻', 36),
-  emojiSticker('blossom', 'Blossom', '🌸', 32),
-]
-
-export const STICKERS: StickerDef[] = [...CSS_STICKERS, ...EMOJI_STICKERS]
+/** The full tray: the original CSS pieces + the big themed SVG batches. */
+export const STICKERS: StickerDef[] = dedupeStickers([...CSS_STICKERS, ...NEW_OUTDOOR_STICKERS])
 export const STICKER_BY_KIND: Record<string, StickerDef> = Object.fromEntries(STICKERS.map((s) => [s.kind, s]))
 
 /** Render a sticker by kind at a pixel size + color. */

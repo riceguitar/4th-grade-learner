@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 :root { color-scheme: light; }
+/* Edge-to-edge: the app owns the whole window, bigger base type for readability
+   + touch. 18px base scales every rem-based size up ~12%. */
+html { font-size: 18px; }
 html, body, #root { height: 100%; }
-body { margin: 0; -webkit-font-smoothing: antialiased; }
+body { margin: 0; -webkit-font-smoothing: antialiased; overflow: hidden; }
+#root { overflow: hidden; }
 
 /* paper / cardboard collage helpers */
 .paper-texture {

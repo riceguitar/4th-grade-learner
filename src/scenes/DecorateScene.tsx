@@ -5,6 +5,7 @@ import { useWisp } from '@/state/wispStore'
 import { track } from '@/storage/eventLog'
 import { WorldView } from '@/decorate/WorldView'
 import { STICKERS, STICKER_BY_KIND, Sticker, PALETTE, THEMES } from '@/decorate/stickers'
+import { OUTDOOR_CATEGORIES, type OutdoorCategory } from '@/decorate/outdoorKit'
 
 /**
  * DecorateScene — the SACRED free zone (spec §2/§7/§8): zero math, never graded.
@@ -46,6 +47,7 @@ export function DecorateScene() {
   const [brushColor, setBrushColor] = useState<string>('#5f9e5a')
   const [selected, setSelected] = useState<Selected>(null)
   const [cottagePart, setCottagePart] = useState<'door' | 'roof' | 'wall'>('door')
+  const [cat, setCat] = useState<OutdoorCategory>('animals')
 
   // Place the freshly-built cottage once on entry, then let her arrange it.
   const addedRef = useRef(false)
@@ -57,9 +59,9 @@ export function DecorateScene() {
       placeCottage({ cottageId: id, x: 50, y: 74, number: newCottage, doorColor: DEFAULT_COTTAGE.door, roofColor: DEFAULT_COTTAGE.roof, wallColor: DEFAULT_COTTAGE.wall, scale: 1 })
       setSelected({ id, type: 'cottage' })
       track({ sessionId, scene: 'decorate', weekId: 'week1', kind: 'placement', attemptNo: 1, hintUsed: false, usedManip: false, response: `cottage-${newCottage}` })
-      say('Here is your new cottage! Drag it anywhere, paint its door, roof, and walls — make it yours. 🎨', 'celebrate')
+      say('Here is your new cottage! Drag it anywhere, paint its door, roof, and walls — make it yours.', 'celebrate')
     } else {
-      say('Your hill is all yours — pick a sticker and decorate. No math, no right answer. 🎨', 'celebrate')
+      say('Your hill is all yours — pick a sticker and decorate. No math, no right answer.', 'celebrate')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -172,7 +174,7 @@ export function DecorateScene() {
                 theme === key ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/50 bg-paper2/70 text-inksoft hover:bg-glow/20',
               ].join(' ')}
             >
-              {t.emoji} {t.label}
+              {t.label}
             </button>
           ))}
         </div>
@@ -192,30 +194,44 @@ export function DecorateScene() {
         />
       </div>
 
-      {/* sticker tray */}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setBrush(null)}
-          className={['rounded-xl border-2 px-3 py-2 font-serif text-sm transition', brush === null ? 'border-berry bg-glow/40' : 'border-kraftd/50 bg-paper2/70 hover:bg-glow/20'].join(' ')}
-          title="Move & edit things"
-        >
-          ✋ Move
-        </button>
-        {STICKERS.map((s) => (
+      {/* tools: move/edit + the categorized sticker tray */}
+      <div className="mt-3">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <button
-            key={s.kind}
             type="button"
-            onClick={() => {
-              setBrush(s.kind)
-              setSelected(null)
-            }}
-            title={s.label}
-            className={['flex h-11 w-11 items-end justify-center rounded-xl border-2 pb-0.5 transition', brush === s.kind ? 'border-berry bg-glow/40' : 'border-kraftd/40 bg-paper hover:bg-glow/20'].join(' ')}
+            onClick={() => setBrush(null)}
+            className={['rounded-xl border-2 px-3 py-2 font-serif text-sm transition', brush === null ? 'border-berry bg-glow/40' : 'border-kraftd/50 bg-paper2/70 hover:bg-glow/20'].join(' ')}
+            title="Move & edit things you placed"
           >
-            <Sticker kind={s.kind} color={s.recolorable ? brushColor : undefined} size={26} />
+            Move &amp; edit
           </button>
-        ))}
+          {OUTDOOR_CATEGORIES.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setCat(c.key)}
+              className={['rounded-lg border-2 px-2.5 py-1.5 font-serif text-sm transition', cat === c.key ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/40 bg-paper text-inksoft hover:bg-glow/20'].join(' ')}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {STICKERS.filter((s) => s.category === cat).map((s) => (
+            <button
+              key={s.kind}
+              type="button"
+              onClick={() => {
+                setBrush(s.kind)
+                setSelected(null)
+              }}
+              title={s.label}
+              className={['flex h-12 w-12 items-end justify-center rounded-xl border-2 pb-0.5 transition', brush === s.kind ? 'border-berry bg-glow/40' : 'border-kraftd/40 bg-paper hover:bg-glow/20'].join(' ')}
+            >
+              <Sticker kind={s.kind} color={s.recolorable ? brushColor : undefined} size={30} />
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* contextual editor */}
@@ -282,7 +298,7 @@ export function DecorateScene() {
                 Step inside →
               </button>
             )}
-            <button type="button" onClick={removeSelected} className="glued ml-auto h-8 rounded-lg border-2 border-berry/60 bg-paper px-3 font-serif text-sm text-berry">🗑 remove</button>
+            <button type="button" onClick={removeSelected} className="glued ml-auto h-8 rounded-lg border-2 border-berry/60 bg-paper px-3 font-serif text-sm text-berry">Remove</button>
           </div>
         )}
       </div>
