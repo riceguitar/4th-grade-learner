@@ -19,6 +19,7 @@
 
 import { useMemo, useState } from 'react'
 import type { ManipProps } from '@/manipulatives/types'
+import { useDigitKeys } from '@/manipulatives/useDigitKeys'
 import { EquationPane } from '@/manipulatives/EquationPane'
 import { commas, toWords } from '@/engine/numberWords'
 import { numberToDigits } from '@/engine/placeValue'
@@ -187,6 +188,17 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
     }
   }
 
+  // Physical keyboard: type digits, Backspace to undo, Enter to submit, ←/→ to
+  // move between place-columns (← = toward the higher places, → = toward the ones).
+  useDigitKeys({
+    enabled: !solved,
+    onDigit: tapDigit,
+    onBackspace: backspace,
+    onEnter: submit,
+    onLeft: () => setActiveIndex((i) => Math.max(0, i - 1)),
+    onRight: () => setActiveIndex((i) => Math.min(maxLen - 1, i + 1)),
+  })
+
   const stockPct = solved ? 100 : Math.min(90, attemptNo * 25 + cols.filter((c) => c !== null).length * 8)
   const anyMarks = subMarks.some((m) => m.plusTen || m.slashedTo !== null) || carries.some((c) => c > 0)
 
@@ -335,6 +347,7 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
               ⌫
             </button>
           </div>
+          <p className="mt-2 text-center text-xs text-inksoft/80">Type a number or tap · Enter to stock the shelves</p>
         </div>
 
         <EquationPane value={ledgerValue} />

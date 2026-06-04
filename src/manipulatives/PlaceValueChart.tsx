@@ -20,6 +20,7 @@
 
 import { useMemo, useState } from 'react'
 import type { ManipProps } from '@/manipulatives/types'
+import { useDigitKeys } from '@/manipulatives/useDigitKeys'
 import { EquationPane } from '@/manipulatives/EquationPane'
 import { commas, toWords } from '@/engine/numberWords'
 import { digitsToNumber, numberToDigits, PLACE_LABELS } from '@/engine/placeValue'
@@ -71,6 +72,30 @@ export function PlaceValueChart({ spec, onAttempt, onComplete }: ManipProps) {
     // Flow left → right (high place to low), like the prototype.
     if (home > 0) setActiveHome(home - 1)
   }
+
+  function backspaceChart() {
+    if (solved) return
+    // If the active home is already empty (we flowed on after filling it), step
+    // back toward the ones and clear that one — undo the last digit.
+    let idx = activeHome
+    if (digits[idx] === null && idx < homes - 1) idx += 1
+    const next = digits.slice()
+    next[idx] = null
+    setDigits(next)
+    setActiveHome(idx)
+    setFeedback(null)
+  }
+
+  // Physical keyboard: type a digit, Backspace to undo, Enter to paint the door,
+  // ←/→ to move between shelves (← = toward the higher places).
+  useDigitKeys({
+    enabled: !solved,
+    onDigit: placeDigit,
+    onBackspace: backspaceChart,
+    onEnter: paintDoor,
+    onLeft: () => setActiveHome((i) => Math.min(homes - 1, i + 1)),
+    onRight: () => setActiveHome((i) => Math.max(0, i - 1)),
+  })
 
   function paintDoor() {
     const value = digitsToNumber(digits.map((d) => d ?? 0))
@@ -165,7 +190,8 @@ export function PlaceValueChart({ spec, onAttempt, onComplete }: ManipProps) {
           </div>
 
           <div className="mt-2 text-center text-sm text-inksoft">
-            Tap a shelf, then tap a digit to set it in its home.
+            Type a number or tap a digit — it fills the highlighted home. Use ← → to
+            move between homes.
           </div>
         </div>
 
