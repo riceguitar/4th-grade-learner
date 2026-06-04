@@ -11,6 +11,8 @@ import { getSettings, setSettings } from '@/storage/store'
 export function NavBar() {
   const name = useScene((s) => s.name)
   const go = useScene((s) => s.go)
+  const back = useScene((s) => s.back)
+  const canGoBack = useScene((s) => s.history.length > 0)
   const [muted, setMuted] = useState<boolean>(() => getSettings().muted)
 
   if (name === 'title' || name === 'finale') return null
@@ -26,10 +28,18 @@ export function NavBar() {
   }
 
   return (
-    <div className="mb-2 flex items-center justify-end gap-2">
-      {name !== 'map' && <NavBtn icon="🏡" label="Village" onClick={() => go('map')} />}
-      <NavBtn icon={muted ? '🔇' : '🔊'} label={muted ? 'Muted' : 'Sound'} onClick={toggleMute} />
-      {name !== 'dashboard' && <NavBtn icon="👋" label="Grown-ups" onClick={() => go('dashboard')} />}
+    <div className="mb-2 flex items-center justify-between gap-2">
+      {/* left: step back one scene (out of a chapter/practice) when there's
+          somewhere to step back to */}
+      <div className="flex items-center gap-2">
+        {canGoBack && <NavBtn icon="←" label="Back" onClick={back} />}
+      </div>
+      {/* right: the persistent wayfinding — home, sound, grown-ups */}
+      <div className="flex items-center gap-2">
+        {name !== 'map' && <NavBtn icon="🏡" label="Village" onClick={() => go('map')} />}
+        <NavBtn icon={muted ? '🔇' : '🔊'} label={muted ? 'Muted' : 'Sound'} onClick={toggleMute} />
+        {name !== 'dashboard' && <NavBtn icon="👋" label="Grown-ups" onClick={() => go('dashboard')} />}
+      </div>
     </div>
   )
 }

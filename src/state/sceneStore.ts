@@ -40,10 +40,14 @@ interface SceneState {
   sessionId: string
   /** A small back-stack so `back()` returns to the previous scene. */
   history: { name: SceneName; params: any }[]
+  /** Which week's region the map is showing. 0 = follow the current (furthest) week. */
+  viewedWeek: number
   /** Navigate forward to a scene, pushing the current one onto the history. */
   go: (name: SceneName, params?: any) => void
   /** Pop back to the previous scene; no-op (stays put) if there is none. */
   back: () => void
+  /** Show a particular week's region on the map (0 = follow current). */
+  setViewedWeek: (n: number) => void
 }
 
 export const useScene = create<SceneState>((set, get) => ({
@@ -52,6 +56,9 @@ export const useScene = create<SceneState>((set, get) => ({
   params: {},
   sessionId: SESSION_ID,
   history: [],
+  viewedWeek: 0,
+
+  setViewedWeek: (n) => set({ viewedWeek: n }),
 
   go: (name, params = {}) => {
     // Clear any lingering companion bubble so a line from the last scene can't

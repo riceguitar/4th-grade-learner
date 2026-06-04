@@ -17,6 +17,7 @@ import { WorldView } from '@/decorate/WorldView'
  */
 export function FinaleScene() {
   const go = useScene((s) => s.go)
+  const setViewedWeek = useScene((s) => s.setViewedWeek)
   const sessionId = useScene((s) => s.sessionId)
   const say = useWisp((s) => s.say)
   const placements = useWorld((s) => s.placements)
@@ -41,6 +42,9 @@ export function FinaleScene() {
       currentWeek: wk.num + 1,
       week1Complete: progress.week1Complete || wk.num === 1,
     })
+    // Follow the new current week — don't strand the map on the week she just
+    // finished if she'd been browsing an earlier region.
+    setViewedWeek(0)
     go('map')
   }
 
