@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useScene, type SceneName } from '@/state/sceneStore'
 import { getPlayer } from '@/sync/identity'
 import { startAutoSync, stopAutoSync } from '@/sync/sync'
@@ -9,10 +9,13 @@ import { VillageMapScene } from '@/scenes/VillageMapScene'
 import { ChapterScene } from '@/scenes/ChapterScene'
 import { PracticeScene } from '@/scenes/PracticeScene'
 import { DecorateScene } from '@/scenes/DecorateScene'
-import { InteriorScene } from '@/scenes/InteriorScene'
 import { RewardScene } from '@/scenes/RewardScene'
 import { FinaleScene } from '@/scenes/FinaleScene'
 import { DashboardScene } from '@/scenes/DashboardScene'
+
+// The dollhouse carries ~500 inline-SVG pieces — lazy-load it so the main app
+// stays light and that chunk only arrives when she steps inside a house.
+const InteriorScene = lazy(() => import('@/scenes/InteriorScene').then((m) => ({ default: m.InteriorScene })))
 
 /**
  * App — first, identify the player (nickname + age) so their village can sync to
@@ -33,7 +36,13 @@ export default function App() {
     return <PlayerGate onReady={() => setPlayerState(getPlayer())} />
   }
 
-  return <SceneFrame>{renderScene(name)}</SceneFrame>
+  return (
+    <SceneFrame>
+      <Suspense fallback={<div className="p-10 text-center font-serif text-inksoft">Opening the dollhouse…</div>}>
+        {renderScene(name)}
+      </Suspense>
+    </SceneFrame>
+  )
 }
 
 function renderScene(name: SceneName) {
