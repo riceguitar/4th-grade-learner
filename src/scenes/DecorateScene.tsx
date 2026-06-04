@@ -273,6 +273,15 @@ export function DecorateScene() {
             {selItem && (
               <button type="button" onClick={rotate} className="glued h-8 rounded-lg border-2 border-kraftd bg-paper px-3 font-serif text-sm">↻ turn</button>
             )}
+            {selCottage && (
+              <button
+                type="button"
+                onClick={() => go('interior', { cottageId: selCottage.cottageId, number: selCottage.number })}
+                className="glued h-8 rounded-lg border-2 border-good bg-good/15 px-3 font-serif text-sm font-semibold text-good"
+              >
+                Step inside →
+              </button>
+            )}
             <button type="button" onClick={removeSelected} className="glued ml-auto h-8 rounded-lg border-2 border-berry/60 bg-paper px-3 font-serif text-sm text-berry">🗑 remove</button>
           </div>
         )}

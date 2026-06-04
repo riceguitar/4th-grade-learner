@@ -13,6 +13,7 @@ export type SceneName =
   | 'chapter'
   | 'practice'
   | 'decorate'
+  | 'interior'
   | 'reward'
   | 'finale'
   | 'dashboard'

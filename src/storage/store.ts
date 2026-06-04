@@ -36,6 +36,35 @@ export interface DecorItem {
   rot?: number
 }
 
+/** A placed furniture/decor sticker inside a dollhouse room. Coords are PERCENT
+ * of the room (x across, y down). */
+export interface RoomItem {
+  id: string
+  kind: string
+  surface: 'wall' | 'floor'
+  x: number
+  y: number
+  z: number
+  scale?: number
+  rot?: number
+  color?: string
+  flip?: boolean
+}
+
+/** One room of a dollhouse: wallpaper, floor, and the items placed in it. */
+export interface Room {
+  id: string
+  name: string
+  wallpaperId: string
+  floorId: string
+  items: RoomItem[]
+}
+
+/** A house's interior = a stack of decorated rooms. */
+export interface Interior {
+  rooms: Room[]
+}
+
 export interface World {
   placements: Placement[]
   items: DecorItem[]
@@ -43,6 +72,8 @@ export interface World {
   theme: string
   /** Legacy free-decoration map (kept for back-compat). */
   decor: Record<string, string>
+  /** Per-cottage dollhouse interiors, keyed by cottageId (additive — old saves load fine). */
+  interiors?: Record<string, Interior>
 }
 
 export interface Progress {
@@ -64,7 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
   learnerName: 'Alana',
 }
 
-const DEFAULT_WORLD: World = { placements: [], items: [], theme: 'dusk', decor: {} }
+const DEFAULT_WORLD: World = { placements: [], items: [], theme: 'dusk', decor: {}, interiors: {} }
 const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false, started: false, seenChapters: [] }
 
 const SETTINGS_KEY = 'lh.settings.v1'
@@ -100,6 +131,7 @@ export function getWorld(): World {
     items: stored.items ?? DEFAULT_WORLD.items,
     theme: stored.theme ?? DEFAULT_WORLD.theme,
     decor: stored.decor ?? DEFAULT_WORLD.decor,
+    interiors: stored.interiors ?? {},
   }
 }
 

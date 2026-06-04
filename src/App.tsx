@@ -9,6 +9,7 @@ import { VillageMapScene } from '@/scenes/VillageMapScene'
 import { ChapterScene } from '@/scenes/ChapterScene'
 import { PracticeScene } from '@/scenes/PracticeScene'
 import { DecorateScene } from '@/scenes/DecorateScene'
+import { InteriorScene } from '@/scenes/InteriorScene'
 import { RewardScene } from '@/scenes/RewardScene'
 import { FinaleScene } from '@/scenes/FinaleScene'
 import { DashboardScene } from '@/scenes/DashboardScene'
@@ -47,6 +48,8 @@ function renderScene(name: SceneName) {
       return <PracticeScene key="practice" />
     case 'decorate':
       return <DecorateScene key="decorate" />
+    case 'interior':
+      return <InteriorScene key="interior" />
     case 'reward':
       return <RewardScene key="reward" />
     case 'finale':

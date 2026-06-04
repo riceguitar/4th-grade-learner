@@ -1,43 +1,41 @@
 import { create } from 'zustand'
 import { getWorld, setWorld } from '@/storage/store'
-import type { DecorItem, Placement, World } from '@/storage/store'
+import type { DecorItem, Interior, Placement, Room, RoomItem, World } from '@/storage/store'
+import { DEFAULT_ROOMS } from '@/decorate/roomKit'
 
 /**
- * The living state of Alana's hillside: the cottages she has built and placed,
- * the decorations she has scattered, and her chosen scene theme. This is the
- * SACRED, never-graded zone — the store only records what she made.
- *
- * Persistence is local-only (localStorage today, SQLite later). We hydrate from
- * `getWorld()` at module load and write back on every change, so her village is
- * exactly as she left it when she returns. Coordinates are PERCENT (0–100), so
- * the same world renders correctly on the big decorate canvas and the map hub.
+ * The living state of Alana's world: the cottages she has built and placed, the
+ * decorations she has scattered, her scene theme, AND the dollhouse interiors of
+ * each house (keyed by cottageId). The SACRED, never-graded zone — the store only
+ * records what she made. Coordinates are PERCENT (0–100). Persistence is local +
+ * the background server sync; interiors ride inside the same world blob.
  */
 interface WorldState {
   placements: Placement[]
   items: DecorItem[]
   theme: string
   decor: Record<string, string>
+  interiors: Record<string, Interior>
 
-  /** Add a freshly-built cottage to the world. */
   placeCottage: (p: Placement) => void
-  /** Patch a placed cottage (move / recolor / resize). */
   updateCottage: (id: string, patch: Partial<Placement>) => void
-  /** Remove a cottage. */
   removeCottage: (id: string) => void
 
-  /** Drop a new decoration. */
   addItem: (item: DecorItem) => void
-  /** Patch a decoration (move / recolor / resize / rotate). */
   updateItem: (id: string, patch: Partial<DecorItem>) => void
-  /** Remove a decoration. */
   removeItem: (id: string) => void
 
-  /** Choose the sky/grass theme. */
   setTheme: (theme: string) => void
-  /** Legacy decoration map setter (kept for back-compat). */
   setDecor: (key: string, value: string) => void
 
-  /** Clear the whole world back to empty. */
+  // ── dollhouse interiors ──
+  /** Create an empty interior (DEFAULT_ROOMS) for a cottage if it has none yet. */
+  ensureInterior: (cottageId: string) => void
+  setRoomSurface: (cottageId: string, roomId: string, patch: { wallpaperId?: string; floorId?: string }) => void
+  addRoomItem: (cottageId: string, roomId: string, item: RoomItem) => void
+  updateRoomItem: (cottageId: string, roomId: string, itemId: string, patch: Partial<RoomItem>) => void
+  removeRoomItem: (cottageId: string, roomId: string, itemId: string) => void
+
   reset: () => void
   /** Re-read the world from localStorage (after a server sync overwrites it). */
   hydrateFromStorage: () => void
@@ -54,8 +52,21 @@ export const useWorld = create<WorldState>((set, get) => {
       items: s.items,
       theme: s.theme,
       decor: s.decor,
+      interiors: s.interiors,
       ...over,
     })
+  }
+
+  /** Apply a pure transform to one room of one house, then persist. */
+  function mutateRoom(cottageId: string, roomId: string, fn: (room: Room) => Room): void {
+    const interior = get().interiors[cottageId]
+    if (!interior) return
+    const interiors = {
+      ...get().interiors,
+      [cottageId]: { rooms: interior.rooms.map((rm) => (rm.id === roomId ? fn(rm) : rm)) },
+    }
+    set({ interiors })
+    persist({ interiors })
   }
 
   return {
@@ -63,6 +74,7 @@ export const useWorld = create<WorldState>((set, get) => {
     items: initial.items,
     theme: initial.theme,
     decor: initial.decor,
+    interiors: initial.interiors ?? {},
 
     placeCottage: (p) => {
       const placements = [...get().placements, p]
@@ -76,8 +88,10 @@ export const useWorld = create<WorldState>((set, get) => {
     },
     removeCottage: (id) => {
       const placements = get().placements.filter((p) => p.cottageId !== id)
-      set({ placements })
-      persist({ placements })
+      const interiors = { ...get().interiors }
+      delete interiors[id]
+      set({ placements, interiors })
+      persist({ placements, interiors })
     },
 
     addItem: (item) => {
@@ -106,14 +120,34 @@ export const useWorld = create<WorldState>((set, get) => {
       persist({ decor })
     },
 
+    ensureInterior: (cottageId) => {
+      if (get().interiors[cottageId]) return
+      const interior: Interior = {
+        rooms: DEFAULT_ROOMS.map((r) => ({ id: r.id, name: r.name, wallpaperId: '', floorId: '', items: [] })),
+      }
+      const interiors = { ...get().interiors, [cottageId]: interior }
+      set({ interiors })
+      persist({ interiors })
+    },
+    setRoomSurface: (cottageId, roomId, patch) => mutateRoom(cottageId, roomId, (room) => ({ ...room, ...patch })),
+    addRoomItem: (cottageId, roomId, item) =>
+      mutateRoom(cottageId, roomId, (room) => ({ ...room, items: [...room.items, item] })),
+    updateRoomItem: (cottageId, roomId, itemId, patch) =>
+      mutateRoom(cottageId, roomId, (room) => ({
+        ...room,
+        items: room.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)),
+      })),
+    removeRoomItem: (cottageId, roomId, itemId) =>
+      mutateRoom(cottageId, roomId, (room) => ({ ...room, items: room.items.filter((it) => it.id !== itemId) })),
+
     reset: () => {
-      set({ placements: [], items: [], theme: 'dusk', decor: {} })
-      persist({ placements: [], items: [], theme: 'dusk', decor: {} })
+      set({ placements: [], items: [], theme: 'dusk', decor: {}, interiors: {} })
+      persist({ placements: [], items: [], theme: 'dusk', decor: {}, interiors: {} })
     },
 
     hydrateFromStorage: () => {
       const w = getWorld()
-      set({ placements: w.placements, items: w.items, theme: w.theme, decor: w.decor })
+      set({ placements: w.placements, items: w.items, theme: w.theme, decor: w.decor, interiors: w.interiors ?? {} })
     },
   }
 })
