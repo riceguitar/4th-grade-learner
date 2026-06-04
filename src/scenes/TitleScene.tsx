@@ -1,5 +1,6 @@
 import { useScene } from '@/state/sceneStore'
 import { useWisp } from '@/state/wispStore'
+import { getProgress, resetAll } from '@/storage/store'
 import { HillScene } from './HillScene'
 import { useEffect } from 'react'
 
@@ -14,11 +15,22 @@ import { useEffect } from 'react'
 export function TitleScene() {
   const go = useScene((s) => s.go)
   const hideWisp = useWisp((s) => s.hide)
+  const started = getProgress().started
 
   // The title card is a quiet moment — tuck Wisp's bubble away here.
   useEffect(() => {
     hideWisp()
   }, [hideWisp])
+
+  function startFresh() {
+    if (
+      typeof window !== 'undefined' &&
+      window.confirm('Start a brand-new village? Your current village and progress will be cleared (this can’t be undone).')
+    ) {
+      resetAll()
+      window.location.reload()
+    }
+  }
 
   return (
     <div className="text-center">
@@ -37,12 +49,32 @@ export function TitleScene() {
         village light up.
       </p>
 
-      <button
-        onClick={() => go('chapter', { chapterId: 'ch1' })}
-        className="font-serif text-lg cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
-      >
-        Begin ✨
-      </button>
+      {started ? (
+        <>
+          <button
+            onClick={() => go('map')}
+            className="font-serif text-lg cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
+          >
+            Continue your village →
+          </button>
+          <div className="h-2" />
+          <div>
+            <button
+              onClick={startFresh}
+              className="font-serif cursor-pointer text-sm text-inksoft underline underline-offset-2 hover:text-berry"
+            >
+              start a new village
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          onClick={() => go('chapter', { chapterId: 'ch1' })}
+          className="font-serif text-lg cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
+        >
+          Begin ✨
+        </button>
+      )}
 
       <div className="h-3" />
 

@@ -29,6 +29,9 @@ export interface World {
 export interface Progress {
   currentWeek: number
   week1Complete: boolean
+  /** True once Alana has left the title card at least once (drives "Continue"). */
+  started?: boolean
+  /** The last scene she was on (for info / future fine-grained resume). */
   lastScene?: string
 }
 
@@ -41,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 const DEFAULT_WORLD: World = { placements: [], decor: {} }
-const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false }
+const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false, started: false }
 
 const SETTINGS_KEY = 'lh.settings.v1'
 const PROGRESS_KEY = 'lh.progress.v1'
@@ -79,6 +82,23 @@ export function getWorld(): World {
 
 export function setWorld(w: World): void {
   writeJSON(WORLD_KEY, w)
+}
+
+// ---- Start fresh ----
+
+/**
+ * Wipe progress, the decorate world, and the attempt-event log (but KEEP
+ * settings like mute/narration). Pair with a reload so in-memory stores reset.
+ */
+export function resetAll(): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return
+    for (const k of [PROGRESS_KEY, WORLD_KEY, 'lh.events.v1']) {
+      window.localStorage.removeItem(k)
+    }
+  } catch {
+    /* best-effort */
+  }
 }
 
 // ---- localStorage helpers (degrade quietly off-browser) ----

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useWisp } from '@/state/wispStore'
+import { setProgress } from '@/storage/store'
 
 /**
  * The flat list of named scenes the app can show. The orchestrator's `App.tsx`
@@ -55,6 +56,9 @@ export const useScene = create<SceneState>((set, get) => ({
     // Clear any lingering companion bubble so a line from the last scene can't
     // follow Alana into the next one.
     useWisp.getState().hide()
+    // Persist a resume breadcrumb: once she's left the title, she has "started",
+    // so the title offers Continue. Her village/mastery/log already persist.
+    if (name !== 'title') setProgress({ started: true, lastScene: name })
     set((s) => ({
       name,
       params,

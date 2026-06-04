@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { Wisp } from '@/companion/Wisp'
+import { NavBar } from '@/scenes/NavBar'
 
 /**
  * SceneFrame — the persistent shell every scene lives inside.
@@ -44,7 +45,8 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
 
       {/* the centered paper stage */}
       <div className="relative z-10 w-full max-w-[920px] animate-fade">
-        <div className="paper-texture glued-lg relative rounded-2xl border border-[#e7d8b6] px-8 pb-8 pt-7 min-h-[600px]">
+        <div className="paper-texture glued-lg relative rounded-2xl border border-[#e7d8b6] px-8 pb-8 pt-5 min-h-[600px]">
+          <NavBar />
           {children}
         </div>
       </div>
