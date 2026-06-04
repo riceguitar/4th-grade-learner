@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { Wisp } from '@/companion/Wisp'
 import { NavBar } from '@/scenes/NavBar'
+import { MathKeypad } from '@/manipulatives/MathKeypad'
 
 /**
  * SceneFrame — the persistent shell every scene lives inside.
@@ -50,10 +51,13 @@ export function SceneFrame({ children }: { children: React.ReactNode }) {
           <NavBar />
         </div>
         {/* the scene scrolls inside the panel; the sky frame stays put */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-7 sm:px-8 sm:pb-9">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-7 sm:px-8 sm:pb-9">
           {children}
         </div>
       </div>
+
+      {/* on-screen number pad — touch devices only, during digit entry */}
+      <MathKeypad />
 
       {/* Wisp floats in the night-sky margin, lower-left, outside the stage so the
           sprite and its bubble never sit on top of the buttons or the work area. */}

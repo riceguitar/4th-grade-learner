@@ -117,7 +117,7 @@ export function RoomView({
                 {/* stalk + rotate knob, above the piece */}
                 <span
                   className="pointer-events-none absolute left-1/2"
-                  style={{ top: -13, width: 2, height: 13, background: '#b9543f', transform: 'translateX(-50%)' }}
+                  style={{ top: -20, width: 2, height: 20, background: '#b9543f', transform: 'translateX(-50%)' }}
                 />
                 <button
                   type="button"
@@ -126,8 +126,8 @@ export function RoomView({
                     e.stopPropagation()
                     onRotateStart(it.id, e)
                   }}
-                  className="absolute left-1/2 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-berry bg-white font-sans text-[13px] leading-none text-berry shadow-[0_2px_4px_rgba(0,0,0,.25)]"
-                  style={{ top: -32, transform: 'translateX(-50%)', cursor: 'grab', touchAction: 'none' }}
+                  className="absolute left-1/2 grid h-[32px] w-[32px] place-items-center rounded-full border-2 border-berry bg-white font-sans text-[17px] leading-none text-berry shadow-[0_2px_5px_rgba(0,0,0,.3)]"
+                  style={{ top: -44, transform: 'translateX(-50%)', cursor: 'grab', touchAction: 'none' }}
                 >
                   ↻
                 </button>
@@ -139,8 +139,8 @@ export function RoomView({
                     e.stopPropagation()
                     onResizeStart(it.id, e)
                   }}
-                  className="absolute grid h-[20px] w-[20px] place-items-center rounded-md border-2 border-berry bg-white font-sans text-[12px] leading-none text-berry shadow-[0_2px_4px_rgba(0,0,0,.25)]"
-                  style={{ right: -11, bottom: -11, cursor: 'nwse-resize', touchAction: 'none' }}
+                  className="absolute grid h-[30px] w-[30px] place-items-center rounded-md border-2 border-berry bg-white font-sans text-[16px] leading-none text-berry shadow-[0_2px_5px_rgba(0,0,0,.3)]"
+                  style={{ right: -15, bottom: -15, cursor: 'nwse-resize', touchAction: 'none' }}
                 >
                   ⤢
                 </button>

@@ -1,9 +1,23 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import type { Room } from '@/storage/store'
 import { RoomView, type ItemLive } from '@/decorate/RoomView'
 
-/** Each room cell is this tall; two stories make the house body. */
-export const ROOM_H = 224
+/** Each room cell is this tall on a roomy screen; shorter on a narrow (portrait
+ * phone) one so the whole 2×2 house fits with less scrolling. */
+function useRoomHeight(): number {
+  const [narrow, setNarrow] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 640px)').matches : false,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(max-width: 640px)')
+    const on = () => setNarrow(mq.matches)
+    on()
+    mq.addEventListener?.('change', on)
+    return () => mq.removeEventListener?.('change', on)
+  }, [])
+  return narrow ? 158 : 224
+}
 
 /** Decorative window placements per room slot (x-percent on the back wall),
  * alternated left/right so they don't hide behind centred furniture. */
@@ -45,6 +59,7 @@ export function HouseView({
   onRotateStart: (itemId: string, roomId: string, e: React.PointerEvent) => void
   onResizeStart: (itemId: string, roomId: string, e: React.PointerEvent) => void
 }) {
+  const roomH = useRoomHeight()
   return (
     <div className="mx-auto w-full max-w-[920px]">
       {/* sky backdrop the house sits against */}
@@ -77,7 +92,7 @@ export function HouseView({
                 room={r}
                 active={r.id === activeRoomId}
                 selectedId={selectedId}
-                height={ROOM_H}
+                height={roomH}
                 live={live}
                 windows={windowsFor(slot)}
                 door={doorFor(slot)}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useDigitInput } from '@/manipulatives/digitInput'
 
 export interface DigitKeyHandlers {
   /** A number key 0–9 was pressed. */
@@ -27,6 +28,19 @@ export function useDigitKeys({
   onRight,
   enabled = true,
 }: DigitKeyHandlers): void {
+  const setHandlers = useDigitInput((s) => s.setHandlers)
+
+  // Publish the live handlers so the on-screen number pad (touch devices) can
+  // route taps through the very same callbacks. Refresh each render to keep the
+  // closures current; clear when this manipulative disables or unmounts.
+  useEffect(() => {
+    if (!enabled) return
+    setHandlers({ onDigit, onBackspace, onEnter, onLeft, onRight, enabled })
+  })
+  useEffect(() => {
+    return () => setHandlers(null)
+  }, [enabled, setHandlers])
+
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return
     function handler(e: KeyboardEvent) {
