@@ -96,7 +96,7 @@ export function ChapterScene() {
     case 'place':
       // The sacred, never-graded zone lives in its own scene. Hand off the
       // freshly-built cottage number; the decorate scene returns to the map.
-      go('decorate', { cottageNumber: step.cottageNumber })
+      go('decorate', { newCottage: step.cottageNumber })
       return null
 
     case 'reward':

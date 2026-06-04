@@ -4,7 +4,7 @@ import { eventLog } from '@/storage/eventLog'
 import { getProgress } from '@/storage/store'
 import { gateProgress, WEEK1_GATE } from '@/engine/mastery'
 import { WEEK1 } from '@/content/week1/week1'
-import { HillScene, Cottage } from './HillScene'
+import { WorldView } from '@/decorate/WorldView'
 
 /**
  * VillageMapScene — the hub Alana returns to between story beats.
@@ -18,6 +18,8 @@ import { HillScene, Cottage } from './HillScene'
 export function VillageMapScene() {
   const go = useScene((s) => s.go)
   const placements = useWorld((s) => s.placements)
+  const items = useWorld((s) => s.items)
+  const theme = useWorld((s) => s.theme)
 
   // Which strands are "ready" — read fresh from the immutable log each render.
   const ready = gateProgress(eventLog.all())
@@ -34,18 +36,8 @@ export function VillageMapScene() {
         square.
       </p>
 
-      {/* HER hill — the cottages she has built and placed */}
-      <HillScene>
-        {placements.map((p) => (
-          <Cottage
-            key={p.cottageId}
-            lit
-            doorColor={p.doorColor}
-            label={p.number}
-            style={{ left: clamp(p.x, 20, 820), top: clamp(p.y, 30, 150) }}
-          />
-        ))}
-      </HillScene>
+      {/* HER decorated world (read-only here; she builds it in the decorate zone) */}
+      <WorldView placements={placements} items={items} theme={theme} height={250} />
 
       {/* the lantern-strand: warms up as strands come ready (never a score) */}
       <div className="my-3 text-center">
@@ -99,7 +91,7 @@ export function VillageMapScene() {
         )}
 
         <button
-          onClick={() => go('decorate', { cottageNumber: 407 })}
+          onClick={() => go('decorate')}
           className="font-serif cursor-pointer rounded-3xl border-none bg-paper2 px-5 py-3 text-ink shadow-[0_4px_0_#cdb98c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#cdb98c]"
         >
           🎨 Decorate your hill

@@ -3,158 +3,297 @@ import { useScene } from '@/state/sceneStore'
 import { useWorld } from '@/state/worldStore'
 import { useWisp } from '@/state/wispStore'
 import { track } from '@/storage/eventLog'
-import { HillScene, Cottage } from './HillScene'
+import { WorldView } from '@/decorate/WorldView'
+import { STICKERS, STICKER_BY_KIND, Sticker, PALETTE, THEMES } from '@/decorate/stickers'
 
 /**
- * DecorateScene — the SACRED free zone (spec §2/§7): zero math, never graded.
- *
- * Alana clicks anywhere on her hill to set down the cottage she just built, and
- * picks a door color. Whatever she makes is celebrated, never judged. Placing it
- * records a (non-graded) `placement` event and writes the cottage into her world
- * via useWorld.placeCottage, then Continue carries her to a small cozy reward.
+ * DecorateScene — the SACRED free zone (spec §2/§7/§8): zero math, never graded.
+ * A real little world-builder. She places stickers anywhere on a big continuous
+ * hill, recolors from a generous palette, resizes/rotates/moves/deletes, picks a
+ * sky theme, and fully customizes each cottage (door, roof, walls). Everything
+ * persists. Reached after a build (to set down the new cottage) OR any time from
+ * the map to just decorate.
  */
 
-const DOOR_COLORS: { hex: string; name: string }[] = [
-  { hex: '#b9543f', name: 'berry red' },
-  { hex: '#7a9bb5', name: 'sky blue' },
-  { hex: '#5f9e5a', name: 'leaf green' },
-  { hex: '#7e5a86', name: 'plum' },
-  { hex: '#e0a93f', name: 'marigold' },
-]
+type Selected = { id: string; type: 'cottage' | 'item' } | null
+
+const DEFAULT_COTTAGE = { door: '#b9543f', roof: '#7a9bb5', wall: '#d9b88a' }
 
 export function DecorateScene() {
   const go = useScene((s) => s.go)
   const params = useScene((s) => s.params)
   const sessionId = useScene((s) => s.sessionId)
-  const placeCottage = useWorld((s) => s.placeCottage)
   const say = useWisp((s) => s.say)
 
-  const cottageNumber: number = params?.cottageNumber ?? 407
+  const placements = useWorld((s) => s.placements)
+  const items = useWorld((s) => s.items)
+  const theme = useWorld((s) => s.theme)
+  const placeCottage = useWorld((s) => s.placeCottage)
+  const updateCottage = useWorld((s) => s.updateCottage)
+  const removeCottage = useWorld((s) => s.removeCottage)
+  const addItem = useWorld((s) => s.addItem)
+  const updateItem = useWorld((s) => s.updateItem)
+  const removeItem = useWorld((s) => s.removeItem)
+  const setTheme = useWorld((s) => s.setTheme)
 
-  const hillRef = useRef<HTMLDivElement>(null)
-  // A local preview spot before she commits it to her world.
-  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
-  const [doorColor, setDoorColor] = useState(DOOR_COLORS[0].hex)
-  const [placed, setPlaced] = useState(false)
+  const newCottage: number | undefined = params?.newCottage ?? params?.cottageNumber
 
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<Selected>(null)
+  const movedRef = useRef(false)
+
+  const [brush, setBrush] = useState<string | null>(null) // active sticker kind, or null = move/select
+  const [brushColor, setBrushColor] = useState<string>('#5f9e5a')
+  const [selected, setSelected] = useState<Selected>(null)
+  const [cottagePart, setCottagePart] = useState<'door' | 'roof' | 'wall'>('door')
+
+  // Place the freshly-built cottage once on entry, then let her arrange it.
+  const addedRef = useRef(false)
   useEffect(() => {
-    say(
-      "This part is all yours — no math, no right answer. Make it beautiful. 🎨",
-      'celebrate',
-    )
-  }, [say])
-
-  function handleHillClick(e: React.MouseEvent<HTMLDivElement>) {
-    const host = hillRef.current
-    if (!host) return
-    const r = host.getBoundingClientRect()
-    setSpot({ x: e.clientX - r.left, y: e.clientY - r.top })
-  }
-
-  function handleContinue() {
-    if (spot && !placed) {
-      // Commit her cottage to the world (persisted, never graded).
-      const x = clampX(spot.x - 23)
-      const y = clampY(spot.y - 30)
-      placeCottage({
-        cottageId: `c-${Date.now()}`,
-        x,
-        y,
-        doorColor,
-        number: cottageNumber,
-      })
-      track({
-        sessionId,
-        scene: 'decorate',
-        weekId: 'week1',
-        kind: 'placement',
-        attemptNo: 1,
-        hintUsed: false,
-        usedManip: false,
-        response: `${cottageNumber}@${Math.round(x)},${Math.round(y)}:${doorColor}`,
-      })
-      setPlaced(true)
+    if (addedRef.current) return
+    addedRef.current = true
+    if (newCottage != null) {
+      const id = `c-${Date.now()}`
+      placeCottage({ cottageId: id, x: 50, y: 74, number: newCottage, doorColor: DEFAULT_COTTAGE.door, roofColor: DEFAULT_COTTAGE.roof, wallColor: DEFAULT_COTTAGE.wall, scale: 1 })
+      setSelected({ id, type: 'cottage' })
+      track({ sessionId, scene: 'decorate', weekId: 'week1', kind: 'placement', attemptNo: 1, hintUsed: false, usedManip: false, response: `cottage-${newCottage}` })
+      say('Here is your new cottage! Drag it anywhere, paint its door, roof, and walls — make it yours. 🎨', 'celebrate')
+    } else {
+      say('Your hill is all yours — pick a sticker and decorate. No math, no right answer. 🎨', 'celebrate')
     }
-    go('reward', {
-      line: 'You set your cottage on the hill and gave it a door all your own. Lanternhaven is a little more yours.',
-      next: 'map',
-    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Window-level drag so moving a thing feels smooth even past the canvas edge.
+  useEffect(() => {
+    function onMove(e: PointerEvent) {
+      const d = dragRef.current
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!d || !rect) return
+      movedRef.current = true
+      const x = clampPct(((e.clientX - rect.left) / rect.width) * 100)
+      const y = clampPct(((e.clientY - rect.top) / rect.height) * 100)
+      if (d.type === 'cottage') updateCottage(d.id, { x, y })
+      else updateItem(d.id, { x, y })
+    }
+    function onUp() {
+      dragRef.current = null
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }, [updateCottage, updateItem])
+
+  function canvasPct(e: React.PointerEvent): { x: number; y: number } {
+    const rect = canvasRef.current!.getBoundingClientRect()
+    return {
+      x: clampPct(((e.clientX - rect.left) / rect.width) * 100),
+      y: clampPct(((e.clientY - rect.top) / rect.height) * 100),
+    }
   }
+
+  function onCanvasPointerDown(e: React.PointerEvent) {
+    if (brush) {
+      const def = STICKER_BY_KIND[brush]
+      const { x, y } = canvasPct(e)
+      addItem({ id: `it-${Date.now()}-${Math.floor((e.clientX + e.clientY) % 9973)}`, kind: brush, x, y, color: def.recolorable ? brushColor : undefined, scale: 1, rot: 0 })
+    } else {
+      setSelected(null) // tapped empty space
+    }
+  }
+
+  function onElementPointerDown(id: string, type: 'cottage' | 'item', e: React.PointerEvent) {
+    if (brush) return // brush mode: let the canvas stamp a new one
+    e.stopPropagation()
+    setSelected({ id, type })
+    if (type === 'cottage') setCottagePart('door')
+    dragRef.current = { id, type }
+    movedRef.current = false
+  }
+
+  // ----- the selected thing + its editors -----
+  const selCottage = selected?.type === 'cottage' ? placements.find((p) => p.cottageId === selected.id) : undefined
+  const selItem = selected?.type === 'item' ? items.find((it) => it.id === selected.id) : undefined
+  const selDef = selItem ? STICKER_BY_KIND[selItem.kind] : undefined
+
+  function applyColor(hex: string) {
+    if (selCottage) updateCottage(selCottage.cottageId, { [`${cottagePart}Color`]: hex })
+    else if (selItem && selDef?.recolorable) updateItem(selItem.id, { color: hex })
+    else setBrushColor(hex) // no selection: this is the brush color for new stamps
+  }
+  function resize(delta: number) {
+    if (selCottage) updateCottage(selCottage.cottageId, { scale: clampScale((selCottage.scale ?? 1) + delta) })
+    else if (selItem) updateItem(selItem.id, { scale: clampScale((selItem.scale ?? 1) + delta) })
+  }
+  function rotate() {
+    if (selItem) updateItem(selItem.id, { rot: ((selItem.rot ?? 0) + 15) % 360 })
+  }
+  function removeSelected() {
+    if (selCottage) removeCottage(selCottage.cottageId)
+    else if (selItem) removeItem(selItem.id)
+    setSelected(null)
+  }
+
+  function done() {
+    if (newCottage != null) {
+      go('reward', { line: 'You set your cottage on the hill and made the place your own. Lanternhaven is a little more yours.', next: 'map' })
+    } else {
+      go('map')
+    }
+  }
+
+  const paletteActiveColor = selCottage
+    ? (cottagePart === 'door' ? selCottage.doorColor : cottagePart === 'roof' ? selCottage.roofColor : selCottage.wallColor)
+    : selItem?.color ?? brushColor
 
   return (
     <div>
-      <h2 className="font-hand text-3xl text-[#3a2e1f]">
-        Your Hill — decorate freely
-      </h2>
-      <p className="font-serif text-inksoft mb-2">
-        The free zone: <b>zero math, never graded.</b> Click the hill to place
-        your cottage, then pick a door color.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-hand text-3xl text-[#3a2e1f]">Your Hill — decorate freely</h2>
+          <p className="font-serif text-inksoft">
+            The free zone: <b>zero math, never graded.</b> Pick a sticker, tap the hill to place it. Tap a
+            thing to move, recolor, or resize it.
+          </p>
+        </div>
+        {/* theme switcher */}
+        <div className="flex items-center gap-1">
+          {Object.entries(THEMES).map(([key, t]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTheme(key)}
+              title={t.label}
+              className={[
+                'rounded-full border-2 px-3 py-1 font-serif text-sm transition',
+                theme === key ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/50 bg-paper2/70 text-inksoft hover:bg-glow/20',
+              ].join(' ')}
+            >
+              {t.emoji} {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <HillScene
-        className="cursor-crosshair"
-        style={{ cursor: 'crosshair' }}
-      >
-        {/* invisible click-catcher sized to the hill */}
-        <div
-          ref={hillRef}
-          className="absolute inset-0"
-          onClick={handleHillClick}
+      <div className="mt-2">
+        <WorldView
+          placements={placements}
+          items={items}
+          theme={theme}
+          height={440}
+          interactive
+          selectedId={selected?.id ?? null}
+          canvasRef={canvasRef}
+          onCanvasPointerDown={onCanvasPointerDown}
+          onElementPointerDown={onElementPointerDown}
         />
-        {spot && (
-          <Cottage
-            lit
-            doorColor={doorColor}
-            label={cottageNumber}
-            style={{
-              left: clampX(spot.x - 23),
-              top: clampY(spot.y - 30),
-            }}
-          />
-        )}
-      </HillScene>
+      </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-serif text-inksoft">Door color:</span>
-        {DOOR_COLORS.map((c) => (
+      {/* sticker tray */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setBrush(null)}
+          className={['rounded-xl border-2 px-3 py-2 font-serif text-sm transition', brush === null ? 'border-berry bg-glow/40' : 'border-kraftd/50 bg-paper2/70 hover:bg-glow/20'].join(' ')}
+          title="Move & edit things"
+        >
+          ✋ Move
+        </button>
+        {STICKERS.map((s) => (
           <button
-            key={c.hex}
-            title={c.name}
-            onClick={() => setDoorColor(c.hex)}
-            className="h-8 w-8 cursor-pointer rounded-full border-2 border-white"
-            style={{
-              background: c.hex,
-              boxShadow:
-                doorColor === c.hex
-                  ? `0 0 0 3px ${c.hex}`
-                  : `0 0 0 2px ${c.hex}`,
+            key={s.kind}
+            type="button"
+            onClick={() => {
+              setBrush(s.kind)
+              setSelected(null)
             }}
-          />
+            title={s.label}
+            className={['flex h-11 w-11 items-end justify-center rounded-xl border-2 pb-0.5 transition', brush === s.kind ? 'border-berry bg-glow/40' : 'border-kraftd/40 bg-paper hover:bg-glow/20'].join(' ')}
+          >
+            <Sticker kind={s.kind} color={s.recolorable ? brushColor : undefined} size={26} />
+          </button>
         ))}
       </div>
 
-      {!spot && (
-        <p className="font-serif mt-3 text-sm text-inksoft">
-          Tap anywhere on the hill to set your cottage down.
-        </p>
-      )}
+      {/* contextual editor */}
+      <div className="mt-3 rounded-xl border-2 border-kraftd/40 bg-paper2/50 p-3">
+        {/* what we're editing */}
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          {selCottage ? (
+            <>
+              <span className="font-serif text-sm text-inksoft">Cottage {selCottage.number} — painting the</span>
+              {(['door', 'roof', 'wall'] as const).map((part) => (
+                <button
+                  key={part}
+                  type="button"
+                  onClick={() => setCottagePart(part)}
+                  className={['rounded-full px-3 py-0.5 font-serif text-sm capitalize transition', cottagePart === part ? 'bg-berry text-white' : 'bg-paper text-ink hover:bg-glow/30 border border-kraftd/40'].join(' ')}
+                >
+                  {part === 'wall' ? 'walls' : part}
+                </button>
+              ))}
+            </>
+          ) : selItem ? (
+            <span className="font-serif text-sm text-inksoft">
+              {selDef?.label}
+              {selDef && !selDef.recolorable && ' — tap-to-resize, rotate, or remove'}
+            </span>
+          ) : brush ? (
+            <span className="font-serif text-sm text-inksoft">New {STICKER_BY_KIND[brush]?.label} color (then tap the hill):</span>
+          ) : (
+            <span className="font-serif text-sm text-inksoft">Tap a thing on the hill to recolor / resize / move it, or pick a sticker above.</span>
+          )}
+        </div>
+
+        {/* palette — shown unless a non-recolorable item is selected */}
+        {!(selItem && !selDef?.recolorable) && (
+          <div className="flex flex-wrap gap-1.5">
+            {PALETTE.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                onClick={() => applyColor(hex)}
+                title={hex}
+                className="h-7 w-7 rounded-full border-2 transition hover:scale-110"
+                style={{ background: hex, borderColor: paletteActiveColor === hex ? '#b9543f' : 'rgba(0,0,0,.15)', boxShadow: paletteActiveColor === hex ? '0 0 0 2px #b9543f' : undefined }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* size / rotate / delete for the selected thing */}
+        {(selCottage || selItem) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="font-serif text-sm text-inksoft">Size</span>
+            <button type="button" onClick={() => resize(-0.2)} className="glued h-8 w-8 rounded-lg border-2 border-kraftd bg-paper font-hand text-lg">−</button>
+            <button type="button" onClick={() => resize(0.2)} className="glued h-8 w-8 rounded-lg border-2 border-kraftd bg-paper font-hand text-lg">+</button>
+            {selItem && (
+              <button type="button" onClick={rotate} className="glued h-8 rounded-lg border-2 border-kraftd bg-paper px-3 font-serif text-sm">↻ turn</button>
+            )}
+            <button type="button" onClick={removeSelected} className="glued ml-auto h-8 rounded-lg border-2 border-berry/60 bg-paper px-3 font-serif text-sm text-berry">🗑 remove</button>
+          </div>
+        )}
+      </div>
 
       <div className="mt-5 text-center">
         <button
-          onClick={handleContinue}
+          type="button"
+          onClick={done}
           className="font-serif cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-lg text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
         >
-          {spot ? 'Continue →' : 'Continue (place later) →'}
+          {newCottage != null ? 'Continue →' : 'Done decorating →'}
         </button>
       </div>
     </div>
   )
 }
 
-/** Keep the placed cottage inside the hill panel bounds. */
-function clampX(x: number): number {
-  return Math.max(20, Math.min(x, 820))
+function clampPct(v: number): number {
+  return Math.max(2, Math.min(98, v))
 }
-function clampY(y: number): number {
-  return Math.max(30, Math.min(y, 150))
+function clampScale(v: number): number {
+  return Math.max(0.5, Math.min(2.6, Math.round(v * 10) / 10))
 }

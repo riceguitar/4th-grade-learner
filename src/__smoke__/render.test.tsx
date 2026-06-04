@@ -27,4 +27,16 @@ describe('app smoke', () => {
     // reset for any later tests
     useScene.getState().go('title')
   })
+
+  it('renders the decorate world-builder without throwing', () => {
+    useScene.getState().go('decorate')
+    expect(() => renderToString(<App />)).not.toThrow()
+    useScene.getState().go('title')
+  })
+
+  it('renders the village map (with the world view) without throwing', () => {
+    useScene.getState().go('map')
+    expect(() => renderToString(<App />)).not.toThrow()
+    useScene.getState().go('title')
+  })
 })

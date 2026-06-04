@@ -12,17 +12,36 @@ export interface Settings {
   learnerName: string
 }
 
-/** One placed cottage in the never-graded decorate zone. */
+/** One placed cottage in the never-graded decorate zone. Coords are PERCENT
+ * (0–100) of the canvas, so the world renders correctly at any size. */
 export interface Placement {
   cottageId: string
   x: number
   y: number
-  doorColor: string
   number: number
+  doorColor: string
+  roofColor?: string
+  wallColor?: string
+  scale?: number
+}
+
+/** A free decoration the child placed (tree, flower, animal, lantern, …). */
+export interface DecorItem {
+  id: string
+  kind: string
+  x: number
+  y: number
+  color?: string
+  scale?: number
+  rot?: number
 }
 
 export interface World {
   placements: Placement[]
+  items: DecorItem[]
+  /** Scene theme: 'day' | 'dusk' | 'night'. */
+  theme: string
+  /** Legacy free-decoration map (kept for back-compat). */
   decor: Record<string, string>
 }
 
@@ -43,7 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   learnerName: 'Alana',
 }
 
-const DEFAULT_WORLD: World = { placements: [], decor: {} }
+const DEFAULT_WORLD: World = { placements: [], items: [], theme: 'dusk', decor: {} }
 const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false, started: false }
 
 const SETTINGS_KEY = 'lh.settings.v1'
@@ -76,6 +95,8 @@ export function getWorld(): World {
   const stored = readJSON<Partial<World>>(WORLD_KEY)
   return {
     placements: stored.placements ?? DEFAULT_WORLD.placements,
+    items: stored.items ?? DEFAULT_WORLD.items,
+    theme: stored.theme ?? DEFAULT_WORLD.theme,
     decor: stored.decor ?? DEFAULT_WORLD.decor,
   }
 }

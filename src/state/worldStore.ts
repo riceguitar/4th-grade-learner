@@ -1,58 +1,112 @@
 import { create } from 'zustand'
 import { getWorld, setWorld } from '@/storage/store'
-import type { Placement, World } from '@/storage/store'
+import type { DecorItem, Placement, World } from '@/storage/store'
 
 /**
- * The living state of Alana's hillside: which cottages she has placed and how
- * she has decorated her world. This is the SACRED, never-graded zone — the
- * store only records what she made, it never judges it.
+ * The living state of Alana's hillside: the cottages she has built and placed,
+ * the decorations she has scattered, and her chosen scene theme. This is the
+ * SACRED, never-graded zone — the store only records what she made.
  *
  * Persistence is local-only (localStorage today, SQLite later). We hydrate from
- * `getWorld()` at module load and write back via `setWorld()` on every change,
- * so her village is exactly as she left it when she returns.
+ * `getWorld()` at module load and write back on every change, so her village is
+ * exactly as she left it when she returns. Coordinates are PERCENT (0–100), so
+ * the same world renders correctly on the big decorate canvas and the map hub.
  */
 interface WorldState {
-  /** Cottages she has dropped onto the hill, each with its painted door. */
   placements: Placement[]
-  /** Free decoration map (key → chosen value), e.g. a hill's door-color. */
+  items: DecorItem[]
+  theme: string
   decor: Record<string, string>
-  /** Add a freshly-built cottage to the world (and persist). */
+
+  /** Add a freshly-built cottage to the world. */
   placeCottage: (p: Placement) => void
-  /** Record a decoration choice under `key` (and persist). */
+  /** Patch a placed cottage (move / recolor / resize). */
+  updateCottage: (id: string, patch: Partial<Placement>) => void
+  /** Remove a cottage. */
+  removeCottage: (id: string) => void
+
+  /** Drop a new decoration. */
+  addItem: (item: DecorItem) => void
+  /** Patch a decoration (move / recolor / resize / rotate). */
+  updateItem: (id: string, patch: Partial<DecorItem>) => void
+  /** Remove a decoration. */
+  removeItem: (id: string) => void
+
+  /** Choose the sky/grass theme. */
+  setTheme: (theme: string) => void
+  /** Legacy decoration map setter (kept for back-compat). */
   setDecor: (key: string, value: string) => void
-  /** Clear the whole world back to empty (and persist). */
+
+  /** Clear the whole world back to empty. */
   reset: () => void
 }
 
-// Pull whatever she has already built off disk so the hill is never blank on
-// a return visit.
 const initial: World = getWorld()
 
-/** Mirror the current store slice out to local persistence. */
-function persist(placements: Placement[], decor: Record<string, string>): void {
-  setWorld({ placements, decor })
-}
+export const useWorld = create<WorldState>((set, get) => {
+  /** Snapshot the slice out to local persistence after any change. */
+  function persist(over: Partial<World> = {}): void {
+    const s = get()
+    setWorld({
+      placements: s.placements,
+      items: s.items,
+      theme: s.theme,
+      decor: s.decor,
+      ...over,
+    })
+  }
 
-export const useWorld = create<WorldState>((set, get) => ({
-  placements: initial.placements,
-  decor: initial.decor,
+  return {
+    placements: initial.placements,
+    items: initial.items,
+    theme: initial.theme,
+    decor: initial.decor,
 
-  placeCottage: (p) => {
-    const placements = [...get().placements, p]
-    persist(placements, get().decor)
-    set({ placements })
-  },
+    placeCottage: (p) => {
+      const placements = [...get().placements, p]
+      set({ placements })
+      persist({ placements })
+    },
+    updateCottage: (id, patch) => {
+      const placements = get().placements.map((p) => (p.cottageId === id ? { ...p, ...patch } : p))
+      set({ placements })
+      persist({ placements })
+    },
+    removeCottage: (id) => {
+      const placements = get().placements.filter((p) => p.cottageId !== id)
+      set({ placements })
+      persist({ placements })
+    },
 
-  setDecor: (key, value) => {
-    const decor = { ...get().decor, [key]: value }
-    persist(get().placements, decor)
-    set({ decor })
-  },
+    addItem: (item) => {
+      const items = [...get().items, item]
+      set({ items })
+      persist({ items })
+    },
+    updateItem: (id, patch) => {
+      const items = get().items.map((it) => (it.id === id ? { ...it, ...patch } : it))
+      set({ items })
+      persist({ items })
+    },
+    removeItem: (id) => {
+      const items = get().items.filter((it) => it.id !== id)
+      set({ items })
+      persist({ items })
+    },
 
-  reset: () => {
-    const placements: Placement[] = []
-    const decor: Record<string, string> = {}
-    persist(placements, decor)
-    set({ placements, decor })
-  },
-}))
+    setTheme: (theme) => {
+      set({ theme })
+      persist({ theme })
+    },
+    setDecor: (key, value) => {
+      const decor = { ...get().decor, [key]: value }
+      set({ decor })
+      persist({ decor })
+    },
+
+    reset: () => {
+      set({ placements: [], items: [], theme: 'dusk', decor: {} })
+      persist({ placements: [], items: [], theme: 'dusk', decor: {} })
+    },
+  }
+})
