@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body, #root { height: 100%; }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+
+/* paper / cardboard collage helpers */
+.paper-texture {
+  background-image:
+    repeating-linear-gradient(46deg, rgba(0,0,0,.012) 0 3px, transparent 3px 7px),
+    linear-gradient(#fbf3e2, #f3e7cd);
+}
+.glued { box-shadow: 1.5px 2px 0 rgba(0,0,0,.16); }
+.glued-lg { box-shadow: 0 16px 40px rgba(0,0,0,.28), inset 0 0 60px rgba(160,120,60,.08); }
+.lantern-glow { box-shadow: 0 0 22px 7px rgba(255,214,110,.55); }
+
+/* gentle, accessible focus */
+button:focus-visible { outline: 3px solid #b9543f; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+}

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lanternhaven — Week 1 Prototype</title>
+<style>
+  :root{
+    --kraft:#d9b88a; --kraft-dark:#c4a06d; --paper:#fbf3e2; --paper-2:#f3e7cd;
+    --ink:#4a3b2a; --ink-soft:#6b5740; --sky1:#222a52; --sky2:#3c4a86; --sky3:#6b6fa6;
+    --glow:#ffd66e; --glow-soft:#ffe7a3; --leaf:#5f9e5a; --leaf-dk:#4d8c4a;
+    --rose:#d99a8e; --blue:#7a9bb5; --berry:#b9543f; --plum:#7e5a86;
+    --good:#3f8f5f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+    color:var(--ink);
+    background:#1b1f3a radial-gradient(1200px 700px at 50% -10%, #2c3566, #14162c 80%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .hand{font-family:"Marker Felt","Chalkboard SE","Bradley Hand","Comic Sans MS",cursive}
+  /* stage */
+  #stage{
+    width:min(920px,96vw); min-height:600px; position:relative;
+    background:
+      repeating-linear-gradient(46deg, rgba(0,0,0,.012) 0 3px, transparent 3px 7px),
+      linear-gradient(var(--paper), var(--paper-2));
+    border-radius:18px; padding:30px 34px 26px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 0 60px rgba(160,120,60,.10);
+    border:1px solid #e7d8b6;
+  }
+  #stage::after{ /* torn top edge feel */
+    content:""; position:absolute; left:0; right:0; top:-1px; height:10px;
+    background:radial-gradient(circle at 8px 0, transparent 7px, var(--paper) 8px) repeat-x;
+    background-size:16px 10px; opacity:.0;
+  }
+  .ribbon{position:absolute; top:14px; right:-6px; background:var(--berry); color:#fff;
+    padding:5px 14px; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    border-radius:4px; box-shadow:2px 3px 0 rgba(0,0,0,.18); transform:rotate(2deg)}
+  .scene{animation:fade .5s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  h1.title{font-size:58px; margin:6px 0 2px; color:#2d2417; text-shadow:1px 2px 0 #fff}
+  h2{font-size:30px; margin:4px 0 8px; color:#3a2e1f}
+  .sub{color:var(--ink-soft); font-size:17px; margin:0 0 16px}
+  p.story{font-size:20px; line-height:1.55; margin:14px 2px}
+  p.story .vocab{border-bottom:2px dotted var(--berry); cursor:help}
+  .narr{display:inline-flex; align-items:center; gap:7px; background:#fff7e6; border:1.5px solid #e6cf9c;
+    color:var(--ink-soft); border-radius:20px; padding:5px 12px; font-size:13px; margin:6px 0 2px;
+    font-family:system-ui,sans-serif}
+  .speaker{font-style:italic; color:var(--berry); font-weight:600}
+  /* scene art */
+  .hillscene{position:relative; height:230px; border-radius:12px; overflow:hidden; margin:8px 0 6px;
+    background:linear-gradient(var(--sky1) 0%, var(--sky2) 58%, var(--sky3) 100%);
+    box-shadow:inset 0 0 40px rgba(0,0,0,.25)}
+  .star{position:absolute; background:var(--glow-soft); border-radius:50%; box-shadow:0 0 6px var(--glow-soft); opacity:.9}
+  .moon{position:absolute; top:18px; right:40px; width:50px; height:50px; background:var(--glow);
+    border-radius:50%; box-shadow:0 0 30px 10px rgba(255,214,110,.45)}
+  .hill{position:absolute; border-radius:50%;
+    box-shadow:1.5px 2px 0 rgba(0,0,0,.18)}
+  .cottage{position:absolute; width:46px; height:38px; background:var(--kraft); border-radius:3px;
+    box-shadow:1.5px 2px 0 rgba(0,0,0,.22)}
+  .cottage .roof{position:absolute; top:-18px; left:-4px; width:0;height:0;
+    border-left:27px solid transparent;border-right:27px solid transparent;border-bottom:20px solid var(--berry)}
+  .cottage .door{position:absolute; bottom:0; left:16px; width:14px; height:20px; background:#7d5a3a; border-radius:2px 2px 0 0;
+    display:flex; align-items:flex-start; justify-content:center; color:#ffe; font-size:7px; padding-top:1px}
+  .cottage.lit .win{position:absolute; top:8px; right:6px; width:10px;height:9px; background:var(--glow);
+    box-shadow:0 0 12px 4px rgba(255,214,110,.7)}
+  /* buttons & choices */
+  .btn{font-family:inherit; font-size:18px; cursor:pointer; border:none; border-radius:24px;
+    padding:12px 26px; background:var(--berry); color:#fff; box-shadow:0 4px 0 #8e3d2c;
+    transition:transform .08s, box-shadow .08s; margin-top:6px}
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #8e3d2c}
+  .btn.ghost{background:#efe2c4; color:var(--ink); box-shadow:0 4px 0 #cdb98c}
+  .btn.ghost:active{box-shadow:0 1px 0 #cdb98c}
+  .btn.go{background:var(--good); box-shadow:0 4px 0 #2c6a44}
+  .btn.go:active{box-shadow:0 1px 0 #2c6a44}
+  .choices{display:flex; flex-direction:column; gap:12px; margin:14px 0}
+  .choice{font-family:inherit; text-align:left; font-size:19px; cursor:pointer; border:2px solid #e0cda0;
+    background:#fff8ea; border-radius:14px; padding:14px 18px; color:var(--ink); transition:.12s;
+    box-shadow:1.5px 2px 0 rgba(0,0,0,.06)}
+  .choice:hover{border-color:var(--berry); transform:translateX(3px)}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .center{text-align:center}
+  .spacer{height:8px}
+  /* Wisp companion */
+  #wisp{position:absolute; bottom:18px; left:22px; width:auto; display:flex; align-items:flex-end; gap:10px; z-index:5}
+  .lantern{width:40px; height:52px; position:relative; animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .lantern .body{position:absolute; bottom:6px; left:4px; width:32px; height:38px; background:var(--glow);
+    border-radius:8px 8px 10px 10px; box-shadow:0 0 22px 7px rgba(255,214,110,.55);
+    border:2px solid #e3a93f}
+  .lantern .cap{position:absolute; top:0; left:11px; width:18px; height:8px; background:#9a6a1f; border-radius:3px}
+  .lantern .eye{position:absolute; width:4px;height:4px;background:#5a3d12;border-radius:50%; top:20px}
+  .lantern .eye.l{left:13px} .lantern .eye.r{left:23px}
+  .lantern .mouth{position:absolute; top:28px; left:16px; width:8px;height:4px; border-bottom:2px solid #5a3d12; border-radius:0 0 6px 6px}
+  .bubble{background:#fff; border:2px solid #e6cf9c; border-radius:14px; padding:9px 13px; font-size:15px;
+    max-width:330px; box-shadow:1.5px 2px 0 rgba(0,0,0,.1); font-family:system-ui,sans-serif; color:var(--ink-soft)}
+  .bubble b{color:var(--good)}
+  /* place value builder */
+  .deed{background:#fff7e6; border:2px dashed #d8b673; border-radius:12px; padding:12px 16px; margin:8px 0 14px;
+    font-size:20px; color:var(--ink)}
+  .homes{display:flex; gap:10px; justify-content:center; margin:10px 0}
+  .home{width:88px; text-align:center}
+  .home .label{font-size:11px; letter-spacing:.03em; text-transform:uppercase; color:var(--ink-soft);
+    font-family:system-ui,sans-serif; height:28px; display:flex; align-items:center; justify-content:center}
+  .slot{height:84px; border-radius:10px; border:3px solid #d3bd92; background:#fffdf6;
+    display:flex; align-items:center; justify-content:center; font-size:46px; cursor:pointer;
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.05); position:relative}
+  .slot.active{border-color:var(--berry); box-shadow:0 0 0 3px rgba(185,84,63,.2), inset 0 -6px 0 rgba(0,0,0,.05)}
+  .slot.empty{color:#cbb88e}
+  .slot.thousands{background:#f3efff}
+  .period{font-size:34px; color:var(--ink-soft); align-self:center; padding-bottom:6px}
+  .pad{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:8px 0 4px}
+  .digit{width:54px; height:54px; font-size:28px; border-radius:10px; border:2px solid #cdb98c;
+    background:#fbe6c6; cursor:pointer; box-shadow:0 3px 0 #cdb98c; font-family:inherit; color:#5a3d12}
+  .digit:active{transform:translateY(2px); box-shadow:0 1px 0 #cdb98c}
+  .live{display:flex; gap:26px; justify-content:center; align-items:center; margin:6px 0; flex-wrap:wrap}
+  .live .num{font-size:42px; color:#2d2417}
+  .live .word{font-size:19px; color:var(--ink-soft); font-style:italic; max-width:360px}
+  .doorplaque{display:inline-block; background:#7d5a3a; color:#ffe9b8; border-radius:6px; padding:6px 14px;
+    font-size:30px; box-shadow:1.5px 2px 0 rgba(0,0,0,.25)}
+  /* number line */
+  .nline{position:relative; height:120px; margin:24px 10px 10px}
+  .nline .track{position:absolute; top:60px; left:0; right:0; height:5px; background:var(--kraft-dark); border-radius:3px}
+  .post{position:absolute; top:36px; transform:translateX(-50%); text-align:center; cursor:pointer}
+  .post .lamp{width:18px;height:24px;border-radius:5px 5px 6px 6px;background:#cdbf9a;border:2px solid #b7a577;margin:0 auto}
+  .post.lit .lamp{background:var(--glow); box-shadow:0 0 16px 5px rgba(255,214,110,.7); border-color:#e3a93f}
+  .post .plabel{font-size:15px; margin-top:4px; color:var(--ink-soft)}
+  .post .mid{font-size:12px; color:#b08}
+  .marker{position:absolute; top:18px; transform:translateX(-50%); text-align:center; transition:left .5s}
+  .marker .dot{width:16px;height:16px;border-radius:50%; background:var(--berry); margin:6px auto 0; box-shadow:0 0 0 4px rgba(185,84,63,.18)}
+  .marker .mlabel{font-size:20px; color:#2d2417}
+  .progress{font-family:system-ui,sans-serif; font-size:14px; color:var(--ink-soft); margin:6px 0}
+  .lanternrow{font-size:22px; letter-spacing:3px; margin:4px 0}
+  /* dashboard */
+  .dash{background:#fff8ea; border:2px solid #e6cf9c; border-radius:14px; padding:16px 18px; margin:10px 0; font-family:system-ui,sans-serif}
+  .dash h3{margin:0 0 8px; font-family:"Marker Felt",cursive; color:#3a2e1f}
+  .chip{display:inline-block; background:#e7f3ea; color:#2c6a44; border-radius:14px; padding:4px 11px; font-size:13px; margin:3px}
+  .chip.warm{background:#fdeede; color:#9a4b2f}
+  .evi{margin:6px 0; padding-left:22px; position:relative}
+  .evi::before{content:"✓"; position:absolute; left:0; color:var(--good); font-weight:700}
+  .note{font-family:system-ui,sans-serif; font-size:13px; color:#8a7a5c; margin-top:14px; border-top:1px dashed #d8c9a4; padding-top:10px}
+  .pin{font-size:40px; letter-spacing:8px; text-align:center; color:#2d2417}
+  .muted{color:var(--ink-soft); font-size:15px}
+  .toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#fff; border:2px solid #e6cf9c;
+    border-radius:24px; padding:10px 18px; font-family:system-ui,sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.2);
+    opacity:0; transition:.3s; pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="ribbon">Prototype</div>
+  <div id="scene" class="scene"></div>
+  <div id="wisp" style="display:none">
+    <div class="lantern"><div class="cap"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+    <div class="bubble" id="wisp-say">Hi, I'm Wisp!</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- tiny helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const scene = $('scene');
+const state = { lanterns: 0, cottagesPlaced: 0, doorColor: '#7d5a3a' };
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1700); }
+
+function wisp(msg, show=true){
+  const w=$('wisp'); w.style.display = show? 'flex':'none';
+  if(msg) $('wisp-say').innerHTML = msg;
+}
+
+function commas(n){ return n.toLocaleString('en-US'); }
+
+const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function under1000(n){
+  let s='';
+  if(n>=100){ s+=ONES[Math.floor(n/100)]+' hundred'; n%=100; if(n) s+=' '; }
+  if(n>=20){ s+=TENS[Math.floor(n/10)]; n%=10; if(n) s+='-'+ONES[n]; }
+  else if(n>0){ s+=ONES[n]; }
+  return s;
+}
+function toWords(n){
+  if(n===0) return 'zero';
+  if(n===1000000) return 'one million';
+  let s='';
+  const th=Math.floor(n/1000), rest=n%1000;
+  if(th){ s+=under1000(th)+' thousand'; if(rest) s+=', '; }
+  if(rest) s+=under1000(rest);
+  return s.replace(/^\w/, c=>c.toUpperCase());
+}
+
+function starfield(host, count=40){
+  for(let i=0;i<count;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2.6+1;
+    s.style.width=sz+'px'; s.style.height=sz+'px';
+    s.style.left=Math.random()*100+'%'; s.style.top=(Math.random()*64)+'%';
+    s.style.opacity=(Math.random()*.6+.4);
+    host.appendChild(s);
+  }
+}
+function hillSceneHTML(){
+  return `<div class="hillscene" id="hs">
+    <div class="moon"></div>
+    <div class="hill" style="bottom:-60px;left:-40px;width:300px;height:150px;background:var(--leaf)"></div>
+    <div class="hill" style="bottom:-70px;right:-50px;width:340px;height:160px;background:var(--leaf-dk)"></div>
+    <div class="cottage lit" style="bottom:64px;left:120px"><div class="roof"></div><div class="door"></div><div class="win"></div></div>
+    <div class="cottage" style="bottom:58px;right:150px"><div class="roof" style="border-bottom-color:var(--blue)"></div><div class="door"></div></div>
+    <!-- lantern tower -->
+    <div style="position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:22px;height:60px;background:var(--kraft-dark);box-shadow:1.5px 2px 0 rgba(0,0,0,.2)"></div>
+    <div style="position:absolute;bottom:128px;left:50%;transform:translateX(-50%);width:30px;height:22px;background:var(--glow);border-radius:4px;box-shadow:0 0 20px 7px rgba(255,214,110,.6)"></div>
+  </div>`;
+}
+
+/* ---------- scene flow ---------- */
+const flow = ['title','hill','predict','muddle','build','decorate','roundup','reward','dash'];
+function next(cur){ const i=flow.indexOf(cur); if(i<flow.length-1) go(flow[i+1]); }
+
+function go(id){ SCENES[id](); window.scrollTo(0,0); }
+
+const SCENES = {};
+
+/* 0. TITLE */
+SCENES.title = function(){
+  wisp(null,false);
+  scene.innerHTML = `
+    <div class="center" style="padding:8px 0 0">
+      ${hillSceneHTML()}
+      <h1 class="title hand">Lanternhaven</h1>
+      <p class="sub">Alana's first few minutes — a clickable feel of Week 1 (Place Value).</p>
+      <p class="muted" style="max-width:560px;margin:0 auto 14px">A cozy village that welcomes travelers. Reading, math, and building are the same thing here:
+      you read to understand what someone needs, do the math that builds it, and watch your village light up.</p>
+      <button class="btn go" onclick="go('hill')">Begin ✨</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" style="font-size:14px;padding:8px 16px" onclick="go('dash')">Peek at the parent view →</button>
+    </div>`;
+  starfield($('hs'));
+};
+
+/* 1. THE HILL AT DUSK */
+SCENES.hill = function(){
+  scene.innerHTML = `
+    ${hillSceneHTML()}
+    <h2 class="hand">Chapter 1 — The Hill at Dusk</h2>
+    <div class="narr">🔊 Read aloud — Alana is never blocked by a hard word</div>
+    <p class="story">You crest the hill at dusk. The sky is <span class="vocab" title="more stars than you've ever seen">thick with stars</span> —
+    and below, a whole village of <span class="vocab" title="lantern: a little lamp you carry">lanterns</span> is flickering awake.</p>
+    <p class="story"><span class="speaker">Tova, the Lantern-Keeper:</span> "Oh — a traveler! Welcome, welcome. We've been hoping someone would come.
+    A whole season of travelers is on the road, and Lanternhaven has gotten into a bit of a <span class="vocab" title="muddle: a mix-up, a mess">muddle</span>."</p>
+    <p class="story">A little folded-paper lantern hops out of a basket and blinks up at you.</p>
+    <div class="row"><button class="btn" onclick="go('predict')">Continue →</button></div>`;
+  starfield($('hs'));
+  setTimeout(()=>wisp("Hi! I'm <b>Wisp</b>. I live on the number line — you'll see! ✨"), 500);
+};
+
+/* 2. PREDICT — reading comprehension, ungraded */
+SCENES.predict = function(){
+  wisp("There's no wrong guess here — predicting is just good reading. 📖");
+  scene.innerHTML = `
+    <h2 class="hand">A hunch...</h2>
+    <p class="sub">Reading skill: <b>predicting</b> (every answer is honored — this is thinking, not testing)</p>
+    <p class="story"><span class="speaker">Tova:</span> "Before the travelers arrive, I'll need your help getting ready.
+    What do you suppose I'll ask you to do first?"</p>
+    <div class="choices">
+      <button class="choice" onclick="predictPick(this)">Count how many cottages are ready</button>
+      <button class="choice" onclick="predictPick(this)">Light all the lanterns on the hill</button>
+      <button class="choice" onclick="predictPick(this)">Cook a big welcome feast</button>
+    </div>`;
+};
+function predictPick(el){
+  document.querySelectorAll('.choice').forEach(c=>c.style.opacity=.5);
+  el.style.opacity=1; el.style.borderColor='var(--good)';
+  wisp("Good thinking! Let's find out... 🌙");
+  setTimeout(()=>go('muddle'), 850);
+}
+
+/* 3. THE MUDDLED REGISTER — comprehension-as-place-value */
+SCENES.muddle = function(){
+  wisp("Read Tova's words carefully — the answer is hiding in what she <i>means</i>.");
+  scene.innerHTML = `
+    <h2 class="hand">Chapter 2 — The Muddled Register</h2>
+    <div class="narr">🔊 Read aloud · tap a <span class="vocab" title="try me!">dotted word</span> for help</div>
+    <p class="story"><span class="speaker">Tova:</span> "Every cottage needs its number painted on the door, so travelers find the right home.
+    Pip already tried... but he's gotten some <span class="vocab" title="muddled: mixed up">muddled</span>."</p>
+    <p class="story">She points to the first <span class="vocab" title="deed: the paper that says which home this is">deed</span>:
+    <i>"This is Old Fern's cottage — the <b>four hundred seven</b>th home built in Lanternhaven."</i></p>
+    <p class="story"><b>Which painted number really means four hundred seven?</b></p>
+    <div class="row center" style="justify-content:center;gap:14px;margin:10px 0">
+      ${[['47','47'],['407','407'],['470','470'],['4007','4007']].map(([v,t])=>
+        `<button class="digit" style="width:auto;padding:0 20px;height:60px;font-size:30px" onclick="muddlePick('${v}')">${t}</button>`).join('')}
+    </div>
+    <div id="muddle-fb"></div>`;
+};
+function muddlePick(v){
+  const fb=$('muddle-fb');
+  if(v==='407'){
+    wisp("<b>Yes!</b> The little <b>0</b> holds the tens' place open, so the 4 stays in the hundreds. 🎉");
+    fb.innerHTML = `<p class="story" style="color:var(--good)"><b>That's it.</b> Without the 0, the 4 would slide down and it'd read <i>forty-seven</i> — and travelers would knock on the wrong door!</p>
+      <button class="btn go" onclick="go('build')">Help paint the cottage numbers →</button>`;
+  } else {
+    // warm, in-fiction, NO red X
+    const why = {
+      '47':"that's <i>forty-seven</i> — the 0 fell out of its home, so the 4 dropped down to the tens.",
+      '470':"that's <i>four hundred seventy</i> — the 0 wandered to the end; the 7 needs to be in the ones.",
+      '4007':"that's <i>four thousand seven</i> — there's one too many 0's, so the 4 jumped up to the thousands."
+    }[v];
+    wisp("Let's read it together again — no worries. 🌿");
+    fb.innerHTML = `<p class="story">Pip knocks on door <b>${v}</b>... a sleepy traveler peeks out, confused. 😅
+      <br>That number says ${why}</p>
+      <p class="story"><span class="speaker">Tova (warmly):</span> "Four <b>hundred</b> seven — the 4 lives in the hundreds, the 7 in the ones, and a 0 holds the tens' place between them. Try once more?"</p>`;
+  }
+}
+
+/* 4. THE BUILD — Place-Value Plaque Builder */
+const builds = [
+  { target: 407, homes: 3, deed: 'four hundred seven' },
+  { target: 52406, homes: 5, deed: 'fifty-two thousand, four hundred six' },
+];
+let buildIdx = 0;
+const HOME_LABELS = ['Ones','Tens','Hundreds','Thousands','Ten-Thousands','Hundred-Thousands'];
+let curDigits = []; // index 0 = ones
+let activeHome = null;
+
+SCENES.build = function(){
+  const b = builds[buildIdx];
+  curDigits = Array(b.homes).fill(null);
+  activeHome = b.homes-1; // start at left-most home
+  wisp("Tap a shelf, then tap a digit to set it in its home. Watch the words change!");
+  renderBuild();
+};
+function renderBuild(){
+  const b = builds[buildIdx];
+  // homes left->right = high place to low
+  let homesHTML='';
+  for(let place=b.homes-1; place>=0; place--){
+    const d = curDigits[place];
+    const isThousands = place>=3;
+    if(place===2 && b.homes>3){ /* comma between thousands and hundreds period handled below */ }
+    homesHTML += `<div class="home">
+        <div class="label">${HOME_LABELS[place]}</div>
+        <div class="slot ${activeHome===place?'active':''} ${d===null?'empty':''} ${isThousands?'thousands':''}"
+             onclick="selectHome(${place})">${d===null?'·':d}</div>
+      </div>`;
+    if(place===3){ homesHTML += `<div class="period">,</div>`; }
+  }
+  const built = currentNumber();
+  const word = built===0 && curDigits.every(x=>x===null) ? '—' : toWords(built);
+  scene.innerHTML = `
+    <h2 class="hand">Number the Cottages</h2>
+    <p class="sub">Make: the number the deed describes — <b>the number you build becomes the door</b>.</p>
+    <div class="deed">📜 Deed: <b>${b.deed}</b></div>
+    <div class="homes">${homesHTML}</div>
+    <div class="pad">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="digit" onclick="placeDigit(${n})">${n}</button>`).join('')}</div>
+    <div class="live">
+      <div class="num">${commas(built)}</div>
+      <div class="word">“${word}”</div>
+    </div>
+    <div class="center"><button class="btn go" onclick="paintDoor()">🖌️ Paint the door</button></div>
+    <div id="build-fb" class="center"></div>`;
+}
+function selectHome(place){ activeHome=place; renderBuild(); }
+function placeDigit(n){
+  if(activeHome===null) activeHome=builds[buildIdx].homes-1;
+  curDigits[activeHome]=n;
+  if(activeHome>0) activeHome--; // flow left->right
+  renderBuild();
+}
+function currentNumber(){
+  let n=0; for(let p=0;p<curDigits.length;p++){ n += (curDigits[p]||0)*Math.pow(10,p); } return n;
+}
+function paintDoor(){
+  const b=builds[buildIdx];
+  const built=currentNumber();
+  const fb=$('build-fb');
+  if(built===b.target){
+    state.lanterns++;
+    wisp("<b>You put every digit in its right home.</b> That's the trick — strategy, not speed. 🌟");
+    fb.innerHTML = `<div style="margin-top:10px">
+        <span class="doorplaque hand">${commas(built)}</span>
+        <p class="story" style="color:var(--good)">The plaque snaps onto Old Fern's door and the window glows warm gold. 🪟✨</p>
+        ${buildIdx<builds.length-1
+          ? `<button class="btn" onclick="nextBuild()">Next cottage → (a bigger number!)</button>`
+          : `<button class="btn go" onclick="go('decorate')">Place it on your hill →</button>`}
+      </div>`;
+  } else {
+    // warm debuggable consequence, no red X
+    const builtWord = toWords(built);
+    wisp("Hmm — let's read the deed together again. Mistakes help our brains grow. 🌱");
+    fb.innerHTML = `<p class="story">You painted <b>${commas(built)}</b> — that reads <i>“${builtWord}”</i>.
+      A traveler checks the deed and gently shakes their head. The deed says <b>${b.deed}</b>.
+      <br>Which home needs fixing? (Tap a shelf and try a different digit — nothing breaks.)</p>`;
+  }
+}
+function nextBuild(){ buildIdx++; SCENES.build(); }
+
+/* 5. PLACE & DECORATE — the free, never-graded zone */
+const DOOR_COLORS = [['#b9543f','berry red'],['#7a9bb5','sky blue'],['#5f9e5a','leaf green'],['#7e5a86','plum'],['#e0a93f','marigold']];
+let placedSpot = null;
+SCENES.decorate = function(){
+  wisp("This part is <b>all yours</b> — no math, no right answer. Make it beautiful. 🎨");
+  scene.innerHTML = `
+    <h2 class="hand">Your Hill — decorate freely</h2>
+    <p class="sub">The sacred free zone: <b>zero math, never graded.</b> Click the hill to place your cottage, pick a door color.</p>
+    <div class="hillscene" id="hs" style="cursor:crosshair" onclick="placeCottage(event)"></div>
+    <div class="row" style="margin-top:10px">
+      <span class="muted">Door color:</span>
+      ${DOOR_COLORS.map(([c,n])=>`<button title="${n}" onclick="state.doorColor='${c}';drawPlaced()" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px ${c};background:${c};cursor:pointer"></button>`).join('')}
+    </div>
+    <div class="center" style="margin-top:14px"><button class="btn go" onclick="go('roundup')">Now help Tova with an estimate →</button></div>`;
+  starfield($('hs'));
+};
+function placeCottage(e){
+  const hs=$('hs'); const r=hs.getBoundingClientRect();
+  placedSpot = { x: e.clientX-r.left, y: e.clientY-r.top };
+  drawPlaced();
+}
+function drawPlaced(){
+  const hs=$('hs');
+  hs.querySelectorAll('.placed').forEach(n=>n.remove());
+  if(!placedSpot) { toast('Click the hill to place your cottage'); return; }
+  const x=Math.max(30,Math.min(placedSpot.x-23, hs.clientWidth-60));
+  const y=Math.max(40,Math.min(placedSpot.y-30, hs.clientHeight-70));
+  const c=document.createElement('div'); c.className='cottage lit placed';
+  c.style.left=x+'px'; c.style.top=y+'px'; c.style.bottom='auto';
+  c.innerHTML=`<div class="roof"></div><div class="door" style="background:${state.doorColor}">407</div><div class="win"></div>`;
+  hs.appendChild(c);
+}
+
+/* 6. ROUND-UP — number line is the hero tool, the rep engine */
+const rounds = [
+  { n: 2847, place:'thousand', low:2000, high:3000, mid:2500 },
+  { n: 4120, place:'thousand', low:4000, high:5000, mid:4500 },
+  { n: 7650, place:'thousand', low:7000, high:8000, mid:7500 },
+];
+let roundIdx=0;
+SCENES.roundup = function(){
+  if(roundIdx>=rounds.length){ return go('reward'); }
+  const r=rounds[roundIdx];
+  const pos = ((r.n-r.low)/(r.high-r.low))*100;
+  wisp("Slide your eye along the line — which lantern-post is the number closest to?");
+  scene.innerHTML = `
+    <h2 class="hand">Lantern Round-Up</h2>
+    <p class="sub">Practice (the cozy rep engine): rounding on the <b>number line</b> — the same tool that holds fractions &amp; decimals later. No timer, ever.</p>
+    <p class="story"><span class="speaker">Tova:</span> "About how many lanterns, near enough? Round <b>${commas(r.n)}</b> to the nearest <b>${r.place}</b> so I can order paper."</p>
+    <div class="nline">
+      <div class="track"></div>
+      <div class="post" id="postLow" style="left:6%" onclick="roundPick(${r.low})">
+        <div class="lamp"></div><div class="plabel">${commas(r.low)}</div></div>
+      <div class="post" style="left:50%"><div class="plabel mid" style="margin-top:30px">↑ halfway ${commas(r.mid)} (round up)</div></div>
+      <div class="post" id="postHigh" style="left:94%" onclick="roundPick(${r.high})">
+        <div class="lamp"></div><div class="plabel">${commas(r.high)}</div></div>
+      <div class="marker" style="left:calc(6% + ${pos}*0.88%)">
+        <div class="mlabel hand">${commas(r.n)}</div><div class="dot"></div></div>
+    </div>
+    <div class="progress lanternrow" id="lrow"></div>
+    <div id="round-fb" class="center"></div>`;
+  drawLanternRow();
+};
+function drawLanternRow(){
+  const row=$('lrow'); if(!row) return;
+  row.innerHTML = `Lanterns lit today: ${'🏮'.repeat(state.lanterns)}${'·'.repeat(Math.max(0,3-state.lanterns))} <span class="muted">(${state.lanterns} so far — never a score, just light)</span>`;
+}
+function roundPick(val){
+  const r=rounds[roundIdx];
+  const correct = (r.n - r.low) >= (r.high-r.low)/2 ? r.high : r.low;
+  const fb=$('round-fb');
+  if(val===correct){
+    state.lanterns++;
+    const post = val===r.low? $('postLow'):$('postHigh');
+    if(post) post.classList.add('lit');
+    wisp("That post lights up! 🏮 You read the line just right.");
+    fb.innerHTML = `<p class="story" style="color:var(--good)"><b>${commas(r.n)} rounds to ${commas(correct)}.</b> A lantern flares to life on the hill.</p>
+      <button class="btn go" onclick="roundIdx++;go('roundup')">${roundIdx<rounds.length-1?'Next lantern →':'Finish for today →'}</button>`;
+  } else {
+    wisp("Almost — look which post the dot is nearer to. Try the other one. 🌿");
+    const post = val===r.low? $('postLow'):$('postHigh');
+    if(post){ post.style.transform='translateX(-50%) translateY(4px)'; setTimeout(()=>post.style.transform='translateX(-50%)',300); }
+    fb.innerHTML = `<p class="story">Hmm — ${commas(r.n)} is closer to the other post. No worries, the lantern's still waiting. Which one is it nearer to?</p>`;
+  }
+  drawLanternRow();
+}
+
+/* 7. REWARD / cozy close */
+SCENES.reward = function(){
+  wisp("Look what you did. The village is a little more ready — because <b>you</b> stuck with it. 💛");
+  scene.innerHTML = `
+    ${hillSceneHTML()}
+    <h2 class="hand">Lanternhaven came a little more ready 🌙</h2>
+    <p class="story">Cottages numbered. Lanterns estimated. The first travelers will find their way home.
+    Tova smiles: <i>"Well done, Keeper of the Register."</i></p>
+    <div class="dash" style="background:#fff3df">
+      <b>🌙 A cozy place to stop.</b> <span class="muted">(Optional — never a timer, never a streak. Come back tomorrow; more travelers are on the road.)</span>
+    </div>
+    <div class="dash">
+      <b>💌 An invitation (totally optional):</b> "Want to give someone a tour of your village?" — you'd explain what you built and why (which is great reading practice, disguised as showing off). Skipping it costs nothing.
+    </div>
+    <div class="row center" style="justify-content:center">
+      <button class="btn" onclick="resetAndTitle()">↺ Play again</button>
+      <button class="btn go" onclick="go('dash')">See the parent view →</button>
+    </div>
+    <p class="note">This is a clickable <b>prototype</b> of the feel. The real app adds warm human narration, the full 3-chapter arrival, ~120–180 place-value reps/week, the cardboard track, and Weeks 2–7. Built to mirror Alana's paper-craft world.</p>`;
+  starfield($('hs'));
+};
+function resetAndTitle(){ state.lanterns=0; buildIdx=0; roundIdx=0; placedSpot=null; go('title'); }
+
+/* 8. PARENT DASHBOARD */
+SCENES.dash = function(){
+  wisp(null,false);
+  scene.innerHTML = `
+    <h2 class="hand">For grown-ups 🔒</h2>
+    <p class="sub">A tiny math gate keeps little fingers out. What is <b>7 × 8</b>?</p>
+    <div class="row center" style="justify-content:center">
+      ${[54,56,63,48].map(v=>`<button class="digit" style="width:auto;padding:0 22px;height:58px;font-size:26px" onclick="dashUnlock(${v})">${v}</button>`).join('')}
+    </div>
+    <div id="dash-body"></div>`;
+};
+function dashUnlock(v){
+  if(v!==56){ toast('Not quite — try again 🙂'); return; }
+  $('dash-body').innerHTML = `
+    <div class="dash">
+      <h3>Alana · Week 1 — Lantern Square</h3>
+      <div class="muted" style="margin-bottom:6px">She played 4 of the last 7 days · about 24 min today</div>
+      <b>Skills practiced</b><br>
+      <span class="chip">place value ▲</span><span class="chip">reading numbers ▲</span><span class="chip">comparing</span>
+      <span class="chip warm">rounding — building</span><span class="chip warm">regrouping +/− — building</span>
+      <div style="margin-top:6px" class="muted">(fractions, long ×, long ÷ get the most reps once they unlock — pinned here)</div>
+    </div>
+    <div class="dash">
+      <b>What she understood</b> <span class="muted">(evidence of meaning — not a reading level)</span>
+      <div class="evi">Figured out that <b>407</b>, not 47, means "four hundred seven" — understood the placeholder zero</div>
+      <div class="evi">Re-read the deed on her own after a mix-up — good self-monitoring</div>
+      <div class="evi">Caught Pip's missing zero in the Mistake Detective beat</div>
+    </div>
+    <div class="dash">
+      <b>Growth</b> <span class="muted">(framed kindly, never red)</span>
+      <div class="evi">Rounding: 50% → 80% over the week</div>
+      <div class="evi">Recovered after a stumble 9 of 10 times — persistence is climbing</div>
+    </div>
+    <div class="dash" style="background:#fff3df">
+      <b>💡 A way to join in:</b> "Ask her to give you a tour of Lanternhaven — 'What did you build? How'd you figure out the tiles?'" <span class="muted">You're the admiring audience, never the math teacher.</span>
+    </div>
+    <p class="note"><b>Never shown:</b> reading level, words-per-minute, speed scores, leaderboards, streaks, or any red "failure." All data stays on this Mac — nothing leaves the device.</p>
+    <div class="center"><button class="btn" onclick="go('title')">← Back to the start</button></div>`;
+}
+
+/* boot */
+go('title');
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+import { useScene } from '@/state/sceneStore'
+import { useWisp } from '@/state/wispStore'
+import { HillScene } from './HillScene'
+import { useEffect } from 'react'
+
+/**
+ * TitleScene — the warm front door to Lanternhaven.
+ *
+ * A starlit hill with a glowing cottage and lantern-tower, the hand-lettered
+ * title, a one-line invitation, a big "Begin" that drops Alana into Chapter 1,
+ * and a small, low-key "parent view" door to the dashboard. No score, no timer,
+ * just a cozy welcome.
+ */
+export function TitleScene() {
+  const go = useScene((s) => s.go)
+  const hideWisp = useWisp((s) => s.hide)
+
+  // The title card is a quiet moment — tuck Wisp's bubble away here.
+  useEffect(() => {
+    hideWisp()
+  }, [hideWisp])
+
+  return (
+    <div className="text-center">
+      <HillScene />
+
+      <h1 className="font-hand text-6xl mt-3 mb-1 text-[#2d2417] [text-shadow:1px_2px_0_#fff]">
+        Lanternhaven
+      </h1>
+
+      <p className="font-serif text-inksoft text-lg mb-3">
+        A cozy village that welcomes travelers.
+      </p>
+      <p className="font-serif text-inksoft mx-auto mb-5 max-w-xl leading-relaxed">
+        Reading, math, and building are the same thing here: you read to
+        understand what someone needs, do the math that builds it, and watch your
+        village light up.
+      </p>
+
+      <button
+        onClick={() => go('chapter', { chapterId: 'ch1' })}
+        className="font-serif text-lg cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
+      >
+        Begin ✨
+      </button>
+
+      <div className="h-3" />
+
+      <button
+        onClick={() => go('dashboard')}
+        className="font-serif cursor-pointer rounded-3xl border-none bg-paper2 px-4 py-2 text-sm text-ink shadow-[0_4px_0_#cdb98c] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#cdb98c]"
+      >
+        Peek at the parent view →
+      </button>
+    </div>
+  )
+}
