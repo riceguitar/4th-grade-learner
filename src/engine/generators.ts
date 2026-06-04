@@ -268,6 +268,42 @@ export function genAddSub(seed: number): ProblemSpec {
   }
 }
 
+/**
+ * genMultiply — Week 2: 2-digit × 2-digit (or ×1-digit on easy), taught via the
+ * area model + partial products (spec §7.2). `a`/`b` are the factors; the AreaModel
+ * splits each into tens+ones to show the four partial products. Stays ≤ 9,801.
+ */
+export function genMultiply(seed: number, band: Band = 'medium'): ProblemSpec {
+  const rng = makeRng(seed + 101)
+  const a = randInt(rng, 12, 99)
+  const b = band === 'easy' ? randInt(rng, 3, 9) : randInt(rng, 11, 99)
+  return { id: `mult-${seed}`, skill: 'multiply', kind: 'multiply', prompt: `Tile the floor: ${a} × ${b} = ?`, target: a * b, a, b }
+}
+
+/**
+ * genFactors — Week 3: list every factor pair of a number ≤ 100, and tell prime
+ * from composite (4.OA.4). `target` is the number.
+ */
+export function genFactors(seed: number): ProblemSpec {
+  const rng = makeRng(seed + 211)
+  const target = randInt(rng, 6, 100)
+  return { id: `fact-${seed}`, skill: 'factors', kind: 'factors', prompt: `Find all the factor pairs of ${target} — and is it prime or composite?`, target }
+}
+
+/**
+ * genDivide — Week 3: 4-digit ÷ 1-digit long division via partial quotients, with
+ * a meaningful remainder (spec §7.3). `a`=dividend, `b`=divisor, plus `quotient`
+ * and `remainder`; `target` is the quotient. The leftover is real, not auto-handled.
+ */
+export function genDivide(seed: number, band: Band = 'medium'): ProblemSpec {
+  const rng = makeRng(seed + 307)
+  const divisor = randInt(rng, 2, 9)
+  const dividend = band === 'easy' ? randInt(rng, 20, 199) : randInt(rng, 100, 9999)
+  const quotient = Math.floor(dividend / divisor)
+  const remainder = dividend % divisor
+  return { id: `div-${seed}`, skill: 'long_division', kind: 'divide', prompt: `Share fairly: ${dividend} ÷ ${divisor} = ?`, target: quotient, a: dividend, b: divisor, quotient, remainder }
+}
+
 // POWER_NAMES is re-exported so chore UIs can label rounding places without a
 // second import path; the generators above already honour those names.
 export { POWER_NAMES }

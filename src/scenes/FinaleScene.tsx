@@ -1,78 +1,80 @@
 import { useEffect } from 'react'
 import { useScene } from '@/state/sceneStore'
 import { useWisp } from '@/state/wispStore'
-import { setProgress } from '@/storage/store'
+import { useWorld } from '@/state/worldStore'
 import { track } from '@/storage/eventLog'
-import { HillScene } from './HillScene'
+import { getProgress, setProgress } from '@/storage/store'
+import { weekDef, MAX_WEEK } from '@/content/weeks'
+import { WorldView } from '@/decorate/WorldView'
 
 /**
- * FinaleScene — "The First Travelers Arrive" (spec §12 Week-1 capstone).
+ * FinaleScene — the warm beat after a region's finale CHAPTER (which carries the
+ * week's own story). A moment to look at the glowing world she readied, then
+ * travel on to the next region (advancing the current week), or — at the end —
+ * a gentle "more is on the road."
  *
- * The square is glowing, every door is numbered, and the season's first
- * travelers find their way home — because Alana read carefully and built true.
- * A quiet gratitude beat (hospitality enacted, never preached). Reaching here
- * flips week1Complete in progress, then she heads back to her village to keep
- * tending it whenever she likes.
+ * The week advance happens on her click, never automatically, so it can't double.
  */
 export function FinaleScene() {
   const go = useScene((s) => s.go)
   const sessionId = useScene((s) => s.sessionId)
   const say = useWisp((s) => s.say)
+  const placements = useWorld((s) => s.placements)
+  const items = useWorld((s) => s.items)
+  const theme = useWorld((s) => s.theme)
 
-  // Mark Week 1 complete once we arrive at the finale (idempotent), and log it.
+  const progress = getProgress()
+  const wk = weekDef(progress.currentWeek)
+  const hasNext = wk.num < MAX_WEEK
+  const nextWk = hasNext ? weekDef(wk.num + 1) : null
+
   useEffect(() => {
-    setProgress({ week1Complete: true })
     track({
-      sessionId,
-      scene: 'finale',
-      weekId: 'week1',
-      kind: 'build_complete',
-      attemptNo: 1,
-      hintUsed: false,
-      usedManip: false,
-      response: 'week1_finale',
+      sessionId, scene: 'finale', weekId: wk.id, kind: 'build_complete',
+      attemptNo: 1, hintUsed: false, usedManip: false, response: `${wk.id}_finale`,
     })
-    say(
-      'The whole square is glowing — and it’s because you stuck with it. Welcome home, Keeper of the Register. 🌟',
-      'celebrate',
-    )
-  }, [say, sessionId])
+    say('Look what you readied — a whole region, glowing. You did that. 💛', 'celebrate')
+  }, [say, sessionId, wk.id])
+
+  function travelOn() {
+    setProgress({
+      currentWeek: wk.num + 1,
+      week1Complete: progress.week1Complete || wk.num === 1,
+    })
+    go('map')
+  }
 
   return (
-    <div>
-      <HillScene />
+    <div className="text-center">
+      <h2 className="font-hand text-4xl text-[#3a2e1f]">🌙 {wk.title} is ready</h2>
+      <p className="font-serif text-inksoft mb-2">Week {wk.num} complete</p>
 
-      <h2 className="font-hand text-3xl mt-2 text-[#3a2e1f]">
-        The First Travelers Arrive 🌙
-      </h2>
+      <WorldView placements={placements} items={items} theme={theme} height={240} />
 
-      <p className="font-serif text-lg leading-relaxed text-ink my-3">
-        Down the old road they come, tired and hopeful in the dusk. And there is
-        Lanternhaven — every cottage numbered, every door glowing, no one left
-        knocking at the wrong home. They find their way, because you read each
-        deed carefully and put every digit in its place.
+      <p className="font-serif text-lg text-ink my-4 max-w-xl mx-auto leading-relaxed">
+        The lanterns are lit, the work of your hands stands strong, and the village is a little more
+        whole — because you stayed with the tricky parts and built them true.
       </p>
 
-      <p className="font-serif text-lg leading-relaxed text-ink my-3">
-        <span className="italic font-semibold text-berry">Tova:</span>{' '}
-        “You made strangers feel they belonged here. That is the whole reason
-        Lanternhaven exists. Thank you, Keeper of the Register.”
-      </p>
-
-      <div className="my-4 rounded-xl border-2 border-[#e6cf9c] bg-[#fff3df] p-4 font-serif text-inksoft">
-        A traveler lights a small lantern at your door in thanks, and the hill
-        glows a little warmer. Nothing was rushed. Nothing was scored. You simply
-        made a place ready for someone to arrive.
-      </div>
-
-      <div className="mt-5 text-center">
+      {hasNext ? (
         <button
-          onClick={() => go('map')}
+          onClick={travelOn}
           className="font-serif cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-lg text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_#2c6a44]"
         >
-          Back to your village →
+          Travel on to {nextWk!.title} →
         </button>
-      </div>
+      ) : (
+        <>
+          <p className="font-hand text-2xl text-good my-3">You've readied the whole village — for now. ✨</p>
+          <p className="font-serif text-inksoft mb-4">More regions are on the road. Tend your village any time.</p>
+          <button
+            onClick={() => go('map')}
+            className="font-serif cursor-pointer rounded-3xl border-none bg-good px-7 py-3 text-lg text-white shadow-[0_4px_0_#2c6a44] transition-transform active:translate-y-0.5"
+          >
+            Back to your village →
+          </button>
+        </>
+      )}
     </div>
   )
 }

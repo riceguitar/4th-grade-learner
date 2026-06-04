@@ -152,6 +152,13 @@ const ch3: Chapter = {
           speaker: 'Tova',
           text: '“Lanternhaven is ready,” Tova says softly, “because you set every number in its right place. Come — let us light the square and welcome them home.”',
         },
+        {
+          text: 'Down the old road they come, tired and hopeful in the dusk — and there is Lanternhaven, every door glowing, no one left knocking at the wrong home. They find their way, because you read each deed carefully and put every digit in its place.',
+        },
+        {
+          speaker: 'Tova',
+          text: '“You made strangers feel they belonged here. That is the whole reason Lanternhaven exists. Thank you, Keeper of the Register.” A traveler lights a small lantern at your door, and the hill glows a little warmer.',
+        },
       ],
     },
   ],

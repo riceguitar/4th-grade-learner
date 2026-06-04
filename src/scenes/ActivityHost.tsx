@@ -4,6 +4,9 @@ import type { ManipResult } from '@/manipulatives/types'
 import { PlaceValueChart } from '@/manipulatives/PlaceValueChart'
 import { NumberLine } from '@/manipulatives/NumberLine'
 import { BaseTenBundles } from '@/manipulatives/BaseTenBundles'
+import { AreaModel } from '@/manipulatives/AreaModel'
+import { PartialQuotients } from '@/manipulatives/PartialQuotients'
+import { FactorTool } from '@/manipulatives/FactorTool'
 import { EquationPane } from '@/manipulatives/EquationPane'
 import { track } from '@/storage/eventLog'
 import { useWisp } from '@/state/wispStore'
@@ -81,6 +84,21 @@ export function ActivityHost({
     case 'read':
       return (
         <ReadPicker spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'multiply':
+      // Week 2 — the area model / partial products (Tile-a-Floor).
+      return (
+        <AreaModel spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'divide':
+      // Week 3 — partial-quotients long division (Share the Harvest).
+      return (
+        <PartialQuotients spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'factors':
+      // Week 3 — factor pairs + prime/composite (Sort the Mill Gears).
+      return (
+        <FactorTool spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
       )
     default:
       // Exhaustive by ProblemKind; this only fires if a new kind is added.

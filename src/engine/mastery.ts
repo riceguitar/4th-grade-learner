@@ -32,6 +32,27 @@ export const WEEK1_GATE: GateSpec[] = [
   { skill: 'add_sub_regroup', needed: 3, window: 8 },
 ]
 
+/** Week 2 — multiplication (area model). Fractions & long-mult get the most reps. */
+export const WEEK2_GATE: GateSpec[] = [{ skill: 'multiply', needed: 5, window: 12 }]
+
+/** Week 3 — long division (interpret the remainder) + factor pairs / prime. */
+export const WEEK3_GATE: GateSpec[] = [
+  { skill: 'long_division', needed: 5, window: 12 },
+  { skill: 'factors', needed: 3, window: 10 },
+]
+
+const GATES: Record<number, GateSpec[]> = { 1: WEEK1_GATE, 2: WEEK2_GATE, 3: WEEK3_GATE }
+
+/** The mastery gate for a given week number (defaults to Week 1). */
+export function gateForWeek(week: number): GateSpec[] {
+  return GATES[week] ?? WEEK1_GATE
+}
+
+/** True when every strand of `gate` has passed. */
+export function weekComplete(events: AttemptEvent[], gate: GateSpec[]): boolean {
+  return gate.every((g) => gatePassed(g.skill, events, { needed: g.needed, window: g.window }))
+}
+
 /**
  * True when, among the most-recent `window` attempts for `skill`, at least
  * `needed` were correct. Misses inside the window simply don't count as
@@ -59,9 +80,9 @@ export function week1Complete(events: AttemptEvent[]): boolean {
  * Per-skill pass/fail map for the village "ready" strands — drives the lit
  * lantern-strands on the map (§ VillageMapScene). Keyed by skill name.
  */
-export function gateProgress(events: AttemptEvent[]): Record<string, boolean> {
+export function gateProgress(events: AttemptEvent[], gate: GateSpec[] = WEEK1_GATE): Record<string, boolean> {
   const out: Record<string, boolean> = {}
-  for (const g of WEEK1_GATE) {
+  for (const g of gate) {
     out[g.skill] = gatePassed(g.skill, events, { needed: g.needed, window: g.window })
   }
   return out

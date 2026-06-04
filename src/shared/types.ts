@@ -2,12 +2,22 @@ import { z } from 'zod'
 
 /** The fine-grained skills we track (math + reading), spec §3/§6. */
 export const Skill = z.enum([
+  // Week 1 — place value
   'place_value_build',
   'place_value_read',
   'compare',
   'round',
   'add_sub_regroup',
   'placeholder_zero',
+  // Week 2 — multiplication
+  'multiply',
+  'multiplicative_compare',
+  // Week 3 — division & factors
+  'long_division',
+  'interpret_remainder',
+  'factors',
+  'patterns',
+  // Reading comprehension (all weeks)
   'reading_predict',
   'reading_inference',
   'reading_vocab',
@@ -48,7 +58,7 @@ export const AttemptEvent = z.object({
 })
 export type AttemptEvent = z.infer<typeof AttemptEvent>
 
-export const ProblemKind = z.enum(['build', 'read', 'compare', 'round', 'addsub', 'detective'])
+export const ProblemKind = z.enum(['build', 'read', 'compare', 'round', 'addsub', 'detective', 'multiply', 'factors', 'divide'])
 export type ProblemKind = z.infer<typeof ProblemKind>
 
 /** A single generated problem, consumed by a manipulative (spec §7/§10). */
@@ -70,6 +80,9 @@ export const ProblemSpec = z.object({
   a: z.number().optional(),
   b: z.number().optional(),
   op: z.enum(['+', '-']).optional(),
+  // division (genDivide): a ÷ b = quotient remainder remainder
+  quotient: z.number().optional(),
+  remainder: z.number().optional(),
 })
 export type ProblemSpec = z.infer<typeof ProblemSpec>
 

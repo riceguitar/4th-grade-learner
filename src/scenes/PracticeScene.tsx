@@ -3,12 +3,12 @@ import type { ProblemSpec } from '@/shared/types'
 import { useScene } from '@/state/sceneStore'
 import { useWisp } from '@/state/wispStore'
 import { ActivityHost } from '@/scenes/ActivityHost'
-import { genRead, genCompare, genRound, genAddSub, genBuild } from '@/engine/generators'
+import { genRead, genCompare, genRound, genAddSub, genBuild, genMultiply, genDivide, genFactors } from '@/engine/generators'
 
 /** How many cozy chore-reps one practice sitting offers (never shown as x/y). */
 const REP_COUNT = 6
 
-type PracticeMode = 'read' | 'compare' | 'round' | 'addsub' | 'detective'
+type PracticeMode = 'read' | 'compare' | 'round' | 'addsub' | 'detective' | 'multiply' | 'divide' | 'factors'
 
 /**
  * Build one ProblemSpec for a mode + seed. Each mode is a cozy village chore
@@ -35,6 +35,12 @@ function specFor(mode: PracticeMode, seed: number): ProblemSpec {
         prompt: `Pip painted this one in a hurry: "${base.prompt}". Build it true on the plaque.`,
       }
     }
+    case 'multiply':
+      return genMultiply(seed)
+    case 'divide':
+      return genDivide(seed)
+    case 'factors':
+      return genFactors(seed)
     default:
       return genRead(seed)
   }

@@ -48,6 +48,8 @@ export interface World {
 export interface Progress {
   currentWeek: number
   week1Complete: boolean
+  /** Story chapters she has finished (global ids, e.g. 'ch1', 'w2-ch1'). */
+  seenChapters?: string[]
   /** True once Alana has left the title card at least once (drives "Continue"). */
   started?: boolean
   /** The last scene she was on (for info / future fine-grained resume). */
@@ -63,7 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 const DEFAULT_WORLD: World = { placements: [], items: [], theme: 'dusk', decor: {} }
-const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false, started: false }
+const DEFAULT_PROGRESS: Progress = { currentWeek: 1, week1Complete: false, started: false, seenChapters: [] }
 
 const SETTINGS_KEY = 'lh.settings.v1'
 const PROGRESS_KEY = 'lh.progress.v1'
