@@ -88,6 +88,19 @@ export function applyBorrow(prev: SubMark[], aDigits: number[], i: number): SubM
   return w
 }
 
+/**
+ * What to write ABOVE a top digit. The borrowed-ten "1" must align with whatever
+ * the column's *current* value is:
+ *   - borrowed-from AND borrowed-into  → the new value, e.g. 8→7 then +10 = "17"
+ *   - only borrowed-from               → just the new value, e.g. "3"
+ *   - only borrowed-into (no slash)    → nothing here; the "1" goes inline as in "10"
+ */
+export function regroupAbove(m: SubMark): string {
+  if (m.plusTen && m.slashedTo != null) return `1${m.slashedTo}`
+  if (m.slashedTo != null) return String(m.slashedTo)
+  return ''
+}
+
 export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
   const a = spec.a ?? 0
   const b = spec.b ?? 0
@@ -241,8 +254,8 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
                     {carries[i] > 0 ? carries[i] : <span className="text-base text-kraftd/40">·</span>}
                   </button>
                 ) : (
-                  <span key={`mk${i}`} className="w-8 text-center text-lg text-berry">
-                    {subMarks[i].slashedTo != null ? subMarks[i].slashedTo : ''}
+                  <span key={`mk${i}`} className="w-8 text-center text-base leading-none text-berry">
+                    {regroupAbove(subMarks[i])}
                   </span>
                 ),
               )}
@@ -254,7 +267,7 @@ export function BaseTenBundles({ spec, onAttempt, onComplete }: ManipProps) {
                 const m = subMarks[i]
                 const inner = (
                   <span className="relative inline-flex w-8 items-end justify-center">
-                    {op === '-' && m.plusTen && (
+                    {op === '-' && m.plusTen && m.slashedTo == null && (
                       <span className="absolute -left-1 top-0 text-base leading-none text-berry">1</span>
                     )}
                     <span className={op === '-' && m.slashedTo != null ? 'text-inksoft line-through decoration-berry/80 decoration-[3px]' : ''}>

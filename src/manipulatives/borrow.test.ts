@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyBorrow, type SubMark } from '@/manipulatives/BaseTenBundles'
+import { applyBorrow, regroupAbove, type SubMark } from '@/manipulatives/BaseTenBundles'
 
 const fresh = (n: number): SubMark[] => Array.from({ length: n }, () => ({ slashedTo: null, plusTen: false }))
 
@@ -26,5 +26,13 @@ describe('applyBorrow (standard-algorithm regrouping)', () => {
     expect(applyBorrow(fresh(3), a, 0)).toEqual(fresh(3))
     const once = applyBorrow(fresh(3), a, 2)
     expect(applyBorrow(once, a, 2)).toEqual(once) // borrowing twice doesn't double-decrement
+  })
+
+  it('regroupAbove aligns the borrowed ten with the decremented value above', () => {
+    // borrowed-from (8→7) AND borrowed-into → reads as "17", not a stray 1 by the 8
+    expect(regroupAbove({ slashedTo: 7, plusTen: true })).toBe('17')
+    expect(regroupAbove({ slashedTo: 3, plusTen: false })).toBe('3') // only crossed out
+    expect(regroupAbove({ slashedTo: null, plusTen: true })).toBe('') // "1" goes inline (10)
+    expect(regroupAbove({ slashedTo: null, plusTen: false })).toBe('')
   })
 })
