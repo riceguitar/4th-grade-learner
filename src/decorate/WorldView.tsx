@@ -1,6 +1,8 @@
 import React from 'react'
 import type { DecorItem, Placement } from '@/storage/store'
 import { THEMES, Sticker, CottageArt, STICKER_BY_KIND, COTTAGE_BASE } from '@/decorate/stickers'
+import { Airplane } from '@/decorate/Airplane'
+import { Gorilla } from '@/decorate/Gorilla'
 
 /** Keep a placed thing comfortably inside the canvas (also tames legacy coords). */
 function clampPct(v: number): number {
@@ -34,6 +36,8 @@ export function WorldView({
   canvasRef,
   onCanvasPointerDown,
   onElementPointerDown,
+  showAirplane = false,
+  showGorilla = false,
 }: {
   placements: Placement[]
   items: DecorItem[]
@@ -44,6 +48,9 @@ export function WorldView({
   canvasRef?: React.RefObject<HTMLDivElement>
   onCanvasPointerDown?: (e: React.PointerEvent) => void
   onElementPointerDown?: (id: string, type: 'cottage' | 'item', e: React.PointerEvent) => void
+  /** Earned reward critters (Weeks 2 & 3) — drawn over the world when unlocked. */
+  showAirplane?: boolean
+  showGorilla?: boolean
 }) {
   const t = THEMES[theme] ?? THEMES.dusk
 
@@ -109,6 +116,10 @@ export function WorldView({
           </div>
         </div>
       ))}
+
+      {/* earned reward critters */}
+      {showAirplane && <Airplane />}
+      {showGorilla && <Gorilla />}
     </div>
   )
 }

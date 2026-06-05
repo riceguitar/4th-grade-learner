@@ -4,11 +4,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { DecorateScene } from '@/scenes/DecorateScene'
 import { useWorld } from '@/state/worldStore'
 import { useScene } from '@/state/sceneStore'
+import { setProgress } from '@/storage/store'
 
 /**
- * The hill must let her add a house anytime — houses are no longer only granted
- * by the story. Clicking "+ Add a house" places (and persists) a new cottage she
- * can then paint and step inside.
+ * Building houses is the Week-1 reward: locked until Lantern Square's finale
+ * ('ch3') is finished, then "+ Add a house" places (and persists) cottages she
+ * can paint and step inside.
  */
 
 beforeEach(() => {
@@ -18,6 +19,7 @@ beforeEach(() => {
   ;(window as unknown as Record<string, unknown>).speechSynthesis = synth
   useWorld.setState({ placements: [] })
   useScene.setState({ params: {} }) // no newCottage → the free-decorate hill
+  setProgress({ seenChapters: [] }) // Week 1 not finished → reward locked
 })
 
 function mount(): { c: HTMLElement; root: Root } {
@@ -32,7 +34,15 @@ function mount(): { c: HTMLElement; root: Root } {
 }
 
 describe('Add a house on the hill', () => {
-  it('starts with no houses, then adds one on tap', () => {
+  it('is locked until Week 1 is finished', () => {
+    const { c, root } = mount()
+    expect(Array.from(c.querySelectorAll('button')).some((b) => /Add a house/i.test(b.textContent ?? ''))).toBe(false)
+    expect(c.textContent).toMatch(/Finish Week 1 to build houses/i)
+    act(() => root.unmount())
+  })
+
+  it('once Week 1 is done, adds houses on tap', () => {
+    setProgress({ seenChapters: ['ch3'] }) // Lantern Square finale finished → unlocked
     const { c, root } = mount()
     expect(useWorld.getState().placements.length).toBe(0)
 

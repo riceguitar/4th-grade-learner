@@ -5,6 +5,7 @@ import { useWorld } from '@/state/worldStore'
 import { track } from '@/storage/eventLog'
 import { getProgress, setProgress } from '@/storage/store'
 import { weekDef, MAX_WEEK } from '@/content/weeks'
+import { rewardFor } from '@/rewards/rewards'
 import { WorldView } from '@/decorate/WorldView'
 
 /**
@@ -31,6 +32,7 @@ export function FinaleScene() {
   const wk = weekDef((params?.week as number) ?? progress.currentWeek)
   const hasNext = wk.num < MAX_WEEK
   const nextWk = hasNext ? weekDef(wk.num + 1) : null
+  const reward = rewardFor(wk.num)
 
   useEffect(() => {
     track({
@@ -62,6 +64,13 @@ export function FinaleScene() {
         The lanterns are lit, the work of your hands stands strong, and the village is a little more
         whole — because you stayed with the tricky parts and built them true.
       </p>
+
+      {reward && (
+        <div className="mx-auto my-5 max-w-xl animate-pop rounded-2xl border-2 border-good/50 bg-good/10 px-5 py-4">
+          <p className="font-hand text-2xl text-good">New reward unlocked — {reward.label}!</p>
+          <p className="font-serif text-ink mt-1">{reward.blurb}</p>
+        </div>
+      )}
 
       {hasNext ? (
         <button

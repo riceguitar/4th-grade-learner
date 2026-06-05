@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useScene } from '@/state/sceneStore'
 import { useWorld } from '@/state/worldStore'
 import { eventLog } from '@/storage/eventLog'
@@ -5,6 +6,21 @@ import { getProgress } from '@/storage/store'
 import { gateProgress } from '@/engine/mastery'
 import { weekDef, MAX_WEEK } from '@/content/weeks'
 import { WorldView } from '@/decorate/WorldView'
+import { isUnlocked } from '@/rewards/rewards'
+import { useVillageSong } from '@/audio/villageSong'
+
+/** Let the village scene use about half the window (the rest scrolls), so the
+ * hub feels like a place, not a thumbnail. */
+function useSceneHeight(): number {
+  const [h, setH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const on = () => setH(window.innerHeight)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return Math.max(300, Math.min(640, Math.round(h * 0.5)))
+}
 
 /**
  * VillageMapScene — the hub. It shows ONE region (a week). Nothing is locked:
@@ -35,6 +51,10 @@ export function VillageMapScene() {
   const seen = progress.seenChapters ?? []
   const nextStory = wk.storyChapters.find((id) => !seen.includes(id))
   const storyToRead = nextStory ?? wk.storyChapters[0] // there's always a story to open
+
+  // Earned rewards: the village screen comes alive as she finishes regions.
+  const sceneHeight = useSceneHeight()
+  useVillageSong(isUnlocked('song', seen))
 
   return (
     <div>
@@ -72,7 +92,14 @@ export function VillageMapScene() {
         })}
       </div>
 
-      <WorldView placements={placements} items={items} theme={theme} height={250} />
+      <WorldView
+        placements={placements}
+        items={items}
+        theme={theme}
+        height={sceneHeight}
+        showAirplane={isUnlocked('airplane', seen)}
+        showGorilla={isUnlocked('gorilla', seen)}
+      />
 
       {/* the lantern-strand — warmth, never a gate */}
       <div className="my-3 text-center">

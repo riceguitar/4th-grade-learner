@@ -6,6 +6,7 @@ import { track } from '@/storage/eventLog'
 import { WorldView } from '@/decorate/WorldView'
 import { STICKERS, STICKER_BY_KIND, Sticker, PALETTE, THEMES } from '@/decorate/stickers'
 import { OUTDOOR_CATEGORIES, type OutdoorCategory } from '@/decorate/outdoorKit'
+import { isUnlocked } from '@/rewards/rewards'
 
 /**
  * DecorateScene — the SACRED free zone (spec §2/§7/§8): zero math, never graded.
@@ -180,15 +181,24 @@ export function DecorateScene() {
             decorate its rooms.
           </p>
         </div>
-        {/* actions: add a house + theme switcher */}
+        {/* actions: add a house (earned in Week 1) + theme switcher */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={addHouse}
-            className="cursor-pointer rounded-full border-none bg-good px-4 py-1.5 font-serif text-sm font-semibold text-white shadow-[0_3px_0_#2c6a44] transition active:translate-y-0.5"
-          >
-            + Add a house
-          </button>
+          {isUnlocked('house') ? (
+            <button
+              type="button"
+              onClick={addHouse}
+              className="cursor-pointer rounded-full border-none bg-good px-4 py-1.5 font-serif text-sm font-semibold text-white shadow-[0_3px_0_#2c6a44] transition active:translate-y-0.5"
+            >
+              + Add a house
+            </button>
+          ) : (
+            <span
+              className="rounded-full border-2 border-kraftd/50 bg-paper2/60 px-4 py-1.5 font-serif text-sm text-inksoft"
+              title="Finish Lantern Square (Week 1) to unlock building your own houses"
+            >
+              Finish Week 1 to build houses
+            </span>
+          )}
           <div className="flex items-center gap-1">
             {Object.entries(THEMES).map(([key, t]) => (
               <button
@@ -219,6 +229,8 @@ export function DecorateScene() {
           canvasRef={canvasRef}
           onCanvasPointerDown={onCanvasPointerDown}
           onElementPointerDown={onElementPointerDown}
+          showAirplane={isUnlocked('airplane')}
+          showGorilla={isUnlocked('gorilla')}
         />
       </div>
 

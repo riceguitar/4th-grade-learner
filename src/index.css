@@ -20,6 +20,12 @@ body { margin: 0; -webkit-font-smoothing: antialiased; overflow: hidden; }
 .glued-lg { box-shadow: 0 16px 40px rgba(0,0,0,.28), inset 0 0 60px rgba(160,120,60,.08); }
 .lantern-glow { box-shadow: 0 0 22px 7px rgba(255,214,110,.55); }
 
+/* earned-reward critters: the plane drifts across the sky, the gorilla bobs */
+@keyframes lh-fly { from { left: -150px; } to { left: 100%; } }
+.lh-fly { animation: lh-fly 17s linear infinite; }
+@keyframes lh-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.lh-bob { animation: lh-bob 1.1s ease-in-out infinite; }
+
 /* gentle, accessible focus */
 button:focus-visible { outline: 3px solid #b9543f; outline-offset: 2px; }
 /* snappy taps on touch: no 300ms delay, no accidental double-tap zoom on controls */
