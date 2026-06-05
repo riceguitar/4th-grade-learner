@@ -41,7 +41,41 @@ export const WEEK3_GATE: GateSpec[] = [
   { skill: 'factors', needed: 3, window: 10 },
 ]
 
-const GATES: Record<number, GateSpec[]> = { 1: WEEK1_GATE, 2: WEEK2_GATE, 3: WEEK3_GATE }
+/** Week 4 — fractions: equivalence + comparison (number line + tape bar). */
+export const WEEK4_GATE: GateSpec[] = [
+  { skill: 'fraction_equiv', needed: 4, window: 10 },
+  { skill: 'fraction_compare', needed: 3, window: 8 },
+]
+/** Week 5 — add & subtract fractions with like denominators (most reps). */
+export const WEEK5_GATE: GateSpec[] = [{ skill: 'fraction_add_sub', needed: 5, window: 12 }]
+/** Week 6 — multiply a fraction by a whole number. */
+export const WEEK6_GATE: GateSpec[] = [{ skill: 'fraction_multiply', needed: 4, window: 10 }]
+/** Week 7 — decimals: tenths/hundredths + comparison. */
+export const WEEK7_GATE: GateSpec[] = [
+  { skill: 'decimal_understand', needed: 4, window: 10 },
+  { skill: 'decimal_compare', needed: 3, window: 8 },
+]
+/** Week 8 — area & perimeter + measurement conversion. */
+export const WEEK8_GATE: GateSpec[] = [
+  { skill: 'area_perimeter', needed: 4, window: 10 },
+  { skill: 'measure_convert', needed: 3, window: 8 },
+]
+/** Week 9 — angles + geometry classification. */
+export const WEEK9_GATE: GateSpec[] = [
+  { skill: 'angle_measure', needed: 3, window: 8 },
+  { skill: 'classify_geometry', needed: 3, window: 8 },
+]
+/** Week 10 — the festival: a light mixed-mastery sampler across the journey. */
+export const WEEK10_GATE: GateSpec[] = [
+  { skill: 'fraction_add_sub', needed: 2, window: 8 },
+  { skill: 'decimal_understand', needed: 2, window: 8 },
+  { skill: 'area_perimeter', needed: 2, window: 8 },
+]
+
+const GATES: Record<number, GateSpec[]> = {
+  1: WEEK1_GATE, 2: WEEK2_GATE, 3: WEEK3_GATE, 4: WEEK4_GATE, 5: WEEK5_GATE,
+  6: WEEK6_GATE, 7: WEEK7_GATE, 8: WEEK8_GATE, 9: WEEK9_GATE, 10: WEEK10_GATE,
+}
 
 /** The mastery gate for a given week number (defaults to Week 1). */
 export function gateForWeek(week: number): GateSpec[] {

@@ -17,6 +17,20 @@ export const Skill = z.enum([
   'interpret_remainder',
   'factors',
   'patterns',
+  // Weeks 4–6 — fractions (the most-repeated strand)
+  'fraction_equiv',
+  'fraction_compare',
+  'fraction_add_sub',
+  'fraction_multiply',
+  // Week 7 — decimals
+  'decimal_understand',
+  'decimal_compare',
+  // Week 8 — measurement, area & perimeter
+  'area_perimeter',
+  'measure_convert',
+  // Week 9 — geometry & angles
+  'angle_measure',
+  'classify_geometry',
   // Reading comprehension (all weeks)
   'reading_predict',
   'reading_inference',
@@ -58,7 +72,18 @@ export const AttemptEvent = z.object({
 })
 export type AttemptEvent = z.infer<typeof AttemptEvent>
 
-export const ProblemKind = z.enum(['build', 'read', 'compare', 'round', 'addsub', 'detective', 'multiply', 'factors', 'divide'])
+export const ProblemKind = z.enum([
+  'build', 'read', 'compare', 'round', 'addsub', 'detective', 'multiply', 'factors', 'divide',
+  // Weeks 4–6 — fractions (build kinds render through <FractionBar>;
+  // frac_compare is multiple-choice through <ChoicePicker>)
+  'frac_equiv', 'frac_addsub', 'frac_mult', 'frac_compare',
+  // Week 7 — decimals (dec_build → <DecimalGrid>, dec_compare → <ChoicePicker>)
+  'dec_build', 'dec_compare',
+  // Week 8 — area / perimeter (→ <AreaPerimeter>) + conversion (→ <ChoicePicker>)
+  'area_perimeter', 'convert',
+  // Week 9 — angles (→ <AngleTool>) + geometry classification (→ <ChoicePicker>)
+  'angle', 'classify',
+])
 export type ProblemKind = z.infer<typeof ProblemKind>
 
 /** A single generated problem, consumed by a manipulative (spec §7/§10). */
@@ -83,6 +108,18 @@ export const ProblemSpec = z.object({
   // division (genDivide): a ÷ b = quotient remainder remainder
   quotient: z.number().optional(),
   remainder: z.number().optional(),
+  // Weeks 4–6 fractions: one or two fractions (numer/denom), plus an optional
+  // whole-number multiplier and the answer fraction (ansNum/ansDen).
+  numer: z.number().optional(),
+  denom: z.number().optional(),
+  numer2: z.number().optional(),
+  denom2: z.number().optional(),
+  whole: z.number().optional(),
+  ansNum: z.number().optional(),
+  ansDen: z.number().optional(),
+  // Week 8 area/perimeter: which measure is asked + an optional unit label.
+  metric: z.enum(['area', 'perimeter']).optional(),
+  unit: z.string().optional(),
 })
 export type ProblemSpec = z.infer<typeof ProblemSpec>
 

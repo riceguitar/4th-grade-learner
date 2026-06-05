@@ -7,6 +7,11 @@ import { BaseTenBundles } from '@/manipulatives/BaseTenBundles'
 import { AreaModel } from '@/manipulatives/AreaModel'
 import { PartialQuotients } from '@/manipulatives/PartialQuotients'
 import { FactorTool } from '@/manipulatives/FactorTool'
+import { FractionBar } from '@/manipulatives/FractionBar'
+import { DecimalGrid } from '@/manipulatives/DecimalGrid'
+import { AreaPerimeter } from '@/manipulatives/AreaPerimeter'
+import { AngleTool } from '@/manipulatives/AngleTool'
+import { ChoicePicker } from '@/manipulatives/ChoicePicker'
 import { EquationPane } from '@/manipulatives/EquationPane'
 import { track } from '@/storage/eventLog'
 import { useWisp } from '@/state/wispStore'
@@ -99,6 +104,36 @@ export function ActivityHost({
       // Week 3 — factor pairs + prime/composite (Sort the Mill Gears).
       return (
         <FactorTool spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'frac_equiv':
+    case 'frac_addsub':
+    case 'frac_mult':
+      // Weeks 4–6 — fractions on a tape-diagram loom.
+      return (
+        <FractionBar spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'dec_build':
+      // Week 7 — tenths/hundredths on the 10×10 coin-grid.
+      return (
+        <DecimalGrid spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'area_perimeter':
+      // Week 8 — area & perimeter on a unit-grid plot.
+      return (
+        <AreaPerimeter spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'angle':
+      // Week 9 — read the protractor.
+      return (
+        <AngleTool spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
+      )
+    case 'frac_compare':
+    case 'dec_compare':
+    case 'convert':
+    case 'classify':
+      // Multiple-choice beats (compare fractions/decimals, convert units, classify shapes).
+      return (
+        <ChoicePicker spec={spec} onAttempt={recordAttempt} onComplete={(o) => onComplete(o.value)} />
       )
     default:
       // Exhaustive by ProblemKind; this only fires if a new kind is added.

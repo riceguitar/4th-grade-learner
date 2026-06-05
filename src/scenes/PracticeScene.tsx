@@ -1,14 +1,20 @@
 import { useMemo, useState } from 'react'
-import type { ProblemSpec } from '@/shared/types'
+import type { ProblemSpec, ProblemKind } from '@/shared/types'
 import { useScene } from '@/state/sceneStore'
 import { useWisp } from '@/state/wispStore'
 import { ActivityHost } from '@/scenes/ActivityHost'
 import { genRead, genCompare, genRound, genAddSub, genBuild, genMultiply, genDivide, genFactors } from '@/engine/generators'
+import {
+  genFracEquiv, genFracAddSub, genFracMult, genFracCompare, genDecBuild, genDecCompare,
+  genAreaPerimeter, genConvert, genAngle, genClassify,
+} from '@/engine/generators2'
 
 /** How many cozy chore-reps one practice sitting offers (never shown as x/y). */
 const REP_COUNT = 6
 
-type PracticeMode = 'read' | 'compare' | 'round' | 'addsub' | 'detective' | 'multiply' | 'divide' | 'factors'
+/** Any problem kind can drive a practice chore (the chapter-only 'build' just
+ * falls through to its generator). */
+type PracticeMode = ProblemKind
 
 /**
  * Build one ProblemSpec for a mode + seed. Each mode is a cozy village chore
@@ -41,6 +47,30 @@ function specFor(mode: PracticeMode, seed: number): ProblemSpec {
       return genDivide(seed)
     case 'factors':
       return genFactors(seed)
+    // Weeks 4–6 — fractions
+    case 'frac_equiv':
+      return genFracEquiv(seed)
+    case 'frac_addsub':
+      return genFracAddSub(seed)
+    case 'frac_mult':
+      return genFracMult(seed)
+    case 'frac_compare':
+      return genFracCompare(seed)
+    // Week 7 — decimals
+    case 'dec_build':
+      return genDecBuild(seed)
+    case 'dec_compare':
+      return genDecCompare(seed)
+    // Week 8 — area / perimeter / conversion
+    case 'area_perimeter':
+      return genAreaPerimeter(seed)
+    case 'convert':
+      return genConvert(seed)
+    // Week 9 — angles + classification
+    case 'angle':
+      return genAngle(seed)
+    case 'classify':
+      return genClassify(seed)
     default:
       return genRead(seed)
   }
