@@ -100,3 +100,9 @@ export const WEEKS: Record<number, WeekDef> = {
 export function weekDef(num: number): WeekDef {
   return WEEKS[num] ?? WEEKS[1]
 }
+
+/** If `chapterId` is some week's finale, return that week's number — so the
+ * finale beat resolves to the right region no matter which week she jumped to. */
+export function weekForFinale(chapterId: string): number | undefined {
+  return Object.values(WEEKS).find((w) => w.finale === chapterId)?.num
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useScene } from '@/state/sceneStore'
 import { getChapter } from '@/content/chapters'
-import { weekDef } from '@/content/weeks'
+import { weekForFinale } from '@/content/weeks'
 import { getProgress, setProgress } from '@/storage/store'
 import { StoryView } from '@/story/StoryView'
 import { ComprehensionChoice } from '@/story/ComprehensionChoice'
@@ -42,11 +42,12 @@ export function ChapterScene() {
     setIndex(nextIndex)
   }
 
-  /** End of chapter: the week's finale leads to the finale scene; else the map. */
+  /** End of chapter: any week's finale leads to that week's finale scene; else
+   * back to the map. Works no matter which week she jumped to. */
   function endChapter() {
     markSeen()
-    const wk = weekDef(getProgress().currentWeek)
-    if (chapterId === wk.finale) go('finale')
+    const finaleWeek = weekForFinale(chapterId)
+    if (finaleWeek != null) go('finale', { week: finaleWeek })
     else go('map')
   }
 

@@ -57,34 +57,33 @@ function clickWhere(c: HTMLElement, pred: (text: string) => boolean): boolean {
 }
 
 describe('region navigation (interaction)', () => {
-  it('shows a switcher for every region; future weeks are not yet reachable', () => {
+  it('every region is in the switcher and freely selectable (no locks)', () => {
     const { container, root } = mount()
     // The current region is the heading.
     expect(container.textContent).toContain('The Workshops Row')
-    // All three regions appear as switcher buttons.
-    expect(buttons(container).some((b) => /Week 1.*Lantern Square/s.test(b.textContent ?? ''))).toBe(true)
-    expect(buttons(container).some((b) => /Week 2/.test(b.textContent ?? ''))).toBe(true)
-    // Week 3 is reached-gated: present but disabled ("soon").
-    const wk3 = buttons(container).find((b) => /Week 3/.test(b.textContent ?? ''))
-    expect(wk3?.disabled).toBe(true)
-    expect(wk3?.textContent).toMatch(/soon/i)
+    // All ten regions appear as switcher buttons — and NONE are disabled.
+    for (const w of ['Week 1', 'Week 3', 'Week 7', 'Week 10']) {
+      expect(buttons(container).some((b) => (b.textContent ?? '').includes(w))).toBe(true)
+    }
+    expect(buttons(container).every((b) => !b.disabled)).toBe(true)
+    expect(container.textContent).not.toMatch(/soon/i)
     act(() => root.unmount())
   })
 
-  it('hops into a completed region and back to "now"', () => {
+  it('skips straight into a week far ahead, story + finale open, then back', () => {
     const { container, root } = mount()
 
-    // Hop back into Week 1.
-    expect(clickWhere(container, (t) => /Week 1/.test(t) && /Lantern Square/.test(t))).toBe(true)
-    // The past region announces itself and offers a re-read + a way home.
-    expect(container.textContent).toMatch(/revisiting/i)
-    expect(container.textContent).toMatch(/This region is complete/i)
-    expect(buttons(container).some((b) => /Re-read the story/i.test(b.textContent ?? ''))).toBe(true)
+    // Jump FORWARD to Week 7 (The Coin Mint), which old logic would have locked.
+    expect(clickWhere(container, (t) => /Week 7/.test(t) && /Coin Mint/.test(t))).toBe(true)
+    expect(container.textContent).toContain('The Coin Mint')
+    // Its story and finale are openable right now — no gate, no "tend chores until…".
+    expect(buttons(container).some((b) => /Read the story/i.test(b.textContent ?? ''))).toBe(true)
+    expect(buttons(container).some((b) => /See how The Coin Mint ends/i.test(b.textContent ?? ''))).toBe(true)
+    expect(container.textContent).not.toMatch(/the way onward opens/i)
 
     // "Back to The Workshops Row" returns the map to her current week.
     expect(clickWhere(container, (t) => /Back to The Workshops Row/i.test(t))).toBe(true)
     expect(container.textContent).toContain('The Workshops Row')
-    expect(container.textContent).not.toMatch(/revisiting/i)
 
     act(() => root.unmount())
   })

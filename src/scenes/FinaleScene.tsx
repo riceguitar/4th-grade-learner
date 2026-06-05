@@ -17,6 +17,7 @@ import { WorldView } from '@/decorate/WorldView'
  */
 export function FinaleScene() {
   const go = useScene((s) => s.go)
+  const params = useScene((s) => s.params)
   const setViewedWeek = useScene((s) => s.setViewedWeek)
   const sessionId = useScene((s) => s.sessionId)
   const say = useWisp((s) => s.say)
@@ -25,7 +26,9 @@ export function FinaleScene() {
   const theme = useWorld((s) => s.theme)
 
   const progress = getProgress()
-  const wk = weekDef(progress.currentWeek)
+  // The finale celebrates the week she just finished — which may be any week she
+  // jumped to, not necessarily her furthest. Params carry it; fall back to current.
+  const wk = weekDef((params?.week as number) ?? progress.currentWeek)
   const hasNext = wk.num < MAX_WEEK
   const nextWk = hasNext ? weekDef(wk.num + 1) : null
 
@@ -38,13 +41,13 @@ export function FinaleScene() {
   }, [say, sessionId, wk.id])
 
   function travelOn() {
+    // Furthest-progress only ever moves forward (she may have jumped around).
     setProgress({
-      currentWeek: wk.num + 1,
+      currentWeek: Math.max(progress.currentWeek, wk.num + 1),
       week1Complete: progress.week1Complete || wk.num === 1,
     })
-    // Follow the new current week — don't strand the map on the week she just
-    // finished if she'd been browsing an earlier region.
-    setViewedWeek(0)
+    // Show the next region she just unlocked the road to.
+    setViewedWeek(wk.num + 1)
     go('map')
   }
 
