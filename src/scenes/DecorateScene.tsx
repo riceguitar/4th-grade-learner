@@ -147,6 +147,24 @@ export function DecorateScene() {
     }
   }
 
+  /** Add a brand-new little house to the hill anytime — no story required. She can
+   * drag it, paint its door/roof/walls, and step inside to decorate its rooms. New
+   * houses fan out a little so they don't stack on what's already there. */
+  function addHouse() {
+    const id = `c-${Date.now()}`
+    const count = placements.length
+    const x = clampPct(26 + ((count * 13) % 48))
+    const y = clampPct(64 + ((count % 3) * 7))
+    placeCottage({
+      cottageId: id, x, y, number: count + 1,
+      doorColor: DEFAULT_COTTAGE.door, roofColor: DEFAULT_COTTAGE.roof, wallColor: DEFAULT_COTTAGE.wall, scale: 1,
+    })
+    setBrush(null)
+    setSelected({ id, type: 'cottage' })
+    setCottagePart('door')
+    say('A new little house for your hill — drag it, paint it, and step inside to decorate.', 'celebrate')
+  }
+
   const paletteActiveColor = selCottage
     ? (cottagePart === 'door' ? selCottage.doorColor : cottagePart === 'roof' ? selCottage.roofColor : selCottage.wallColor)
     : selItem?.color ?? brushColor
@@ -158,25 +176,35 @@ export function DecorateScene() {
           <h2 className="font-hand text-3xl text-[#3a2e1f]">Your Hill — decorate freely</h2>
           <p className="font-serif text-inksoft">
             The free zone: <b>zero math, never graded.</b> Pick a sticker, tap the hill to place it. Tap a
-            thing to move, recolor, or resize it.
+            thing to move, recolor, or resize it. <b>Add a house</b> anytime, then tap it to step inside and
+            decorate its rooms.
           </p>
         </div>
-        {/* theme switcher */}
-        <div className="flex items-center gap-1">
-          {Object.entries(THEMES).map(([key, t]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTheme(key)}
-              title={t.label}
-              className={[
-                'rounded-full border-2 px-3 py-1 font-serif text-sm transition',
-                theme === key ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/50 bg-paper2/70 text-inksoft hover:bg-glow/20',
-              ].join(' ')}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* actions: add a house + theme switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={addHouse}
+            className="cursor-pointer rounded-full border-none bg-good px-4 py-1.5 font-serif text-sm font-semibold text-white shadow-[0_3px_0_#2c6a44] transition active:translate-y-0.5"
+          >
+            + Add a house
+          </button>
+          <div className="flex items-center gap-1">
+            {Object.entries(THEMES).map(([key, t]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTheme(key)}
+                title={t.label}
+                className={[
+                  'rounded-full border-2 px-3 py-1 font-serif text-sm transition',
+                  theme === key ? 'border-berry bg-glow/40 text-ink' : 'border-kraftd/50 bg-paper2/70 text-inksoft hover:bg-glow/20',
+                ].join(' ')}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
